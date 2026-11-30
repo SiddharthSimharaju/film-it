@@ -24,7 +24,7 @@ export async function accessToken(sa, { fetchImpl = fetch, now = Date.now() } = 
   const key = await crypto.subtle.importKey('pkcs8', pemToDer(sa.private_key), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
   const sig = new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, enc(`${head}.${claims}`)));
   const r = await fetchImpl(TOKEN_URL, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${head}.${claims}.${b64u(sig)}` }) });
-  if (!r.ok) throw new Error('Google refused the service account key (' + r.status + ')');
+  if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error('Google refused the service account key (' + r.status + (e.error_description ? ': ' + e.error_description : e.error ? ': ' + e.error : '') + ')'); }
   const j = await r.json(); cached = { tok: j.access_token, exp: now + (j.expires_in || 3600) * 1000, who: sa.client_email }; return cached.tok;
 }
 
