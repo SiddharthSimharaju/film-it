@@ -6,6 +6,8 @@ import { PLANS, productIds } from './plans.js';
 import { subFromDodo } from './entitlement.js';
 import { processEvent } from './webhook.js';
 import { CID_RE, sendGa } from './analytics.js';
+import { isAdminEmail, summarize, userMeta, userRow } from './admin.js';
+import { gaOverview } from './ga.js';
 export { Account } from './account.js';
 
 const SESSION_TTL_S = 30 * 86400;
@@ -58,6 +60,27 @@ async function endSessions(env, sub) {
   } while (cursor);
 }
 
+// ---------- user registry (what the owner dashboard lists): one KV key per account, facts in its metadata ----------
+const userPrefix = env => `${env.DODO_ENV === 'live_mode' ? 'live:' : ''}usr:`;
+const userKey = (env, sub) => userPrefix(env) + sub;
+/** Re-read one account and update its registry entry. A sign-in also stamps "last seen". Returns the account view. */
+async function refreshUser(env, sub, signedIn = false, now = Date.now()) {
+  const view = await accountFor(env)(sub).view(now); if (!view.profile) return view;
+  const { metadata: old } = await env.KV.getWithMetadata(userKey(env, sub));
+  const paid = view.invoices.filter(i => i.status === 'succeeded').reduce((n, i) => n + (Number(i.amount) || 0), 0);
+  await env.KV.put(userKey(env, sub), '1', { metadata: userMeta(view, old, signedIn, now, paid) });
+  return view;
+}
+async function listUsers(env) {
+  const prefix = userPrefix(env), out = []; let cursor;
+  do {
+    const l = await env.KV.list({ prefix, cursor, limit: 1000 });
+    for (const k of l.keys) if (k.metadata) out.push({ id: k.name.slice(prefix.length), ...k.metadata });
+    cursor = l.list_complete ? undefined : l.cursor;
+  } while (cursor && out.length < 20000);
+  return out;
+}
+
 const dodoErr = e => e instanceof dodo.DodoError ? fail(502, 'payment_provider', 'The payment provider could not complete that. Please try again.') : fail(500, 'server', 'Something went wrong. Please try again.');
 
 // ---------- routes ----------
@@ -71,7 +94,8 @@ const routes = {
     if (!u) return fail(401, 'bad_token', 'Could not verify that Google sign-in.');
     const acct = accountFor(env)(u.sub);
     await acct.upsertProfile({ name: u.name, email: u.email, picture: u.picture });
-    return json({ token: await startSession(env, u.sub), account: await acct.view() });
+    const account = await refreshUser(env, u.sub, true);
+    return json({ token: await startSession(env, u.sub), account });
   },
 
   'POST /auth/signout': async (req, env, a) => { await env.KV.delete(sessionKey(env, a.hash)); await env.KV.delete(indexKey(env, a.sub, a.hash)); return json({ ok: true }); },
@@ -81,7 +105,7 @@ const routes = {
   'DELETE /me': async (req, env, a) => {
     const acct = accountFor(env)(a.sub), v = await acct.view();
     if (v.hasSubscription && !v.canceled) return fail(409, 'active_subscription', 'Cancel your subscription first, then delete your account.');
-    await acct.destroy(); await endSessions(env, a.sub);
+    await acct.destroy(); await endSessions(env, a.sub); await env.KV.delete(userKey(env, a.sub));
     return json({ ok: true });
   },
 
@@ -199,11 +223,57 @@ async function webhook(req, env) {
   if (await env.KV.get(`e:${id}`)) return json({ ok: true, duplicate: true });                 // Dodo retries: handle each delivery once
   let event; try { event = JSON.parse(raw); } catch { return fail(400, 'bad_json', 'Invalid JSON.'); }
   try {
-    const result = await processEvent(event, { env, kv: env.KV, api: dodo, accountFor: accountFor(env), ga: sendGa });
+    const touched = new Set(), af = accountFor(env);
+    const result = await processEvent(event, { env, kv: env.KV, api: dodo, accountFor: sub => { touched.add(sub); return af(sub); }, ga: sendGa });
+    for (const sub of touched) { try { await refreshUser(env, sub); } catch (e) { console.error('registry refresh failed', e.message); } }   // never blocks a payment
     await env.KV.put(`e:${id}`, '1', { expirationTtl: 7 * 86400 });
     console.log('webhook', event.type, JSON.stringify(result));
     return json({ ok: true });
   } catch (e) { console.error('webhook failed', event && event.type, e.status || '', e.body || e.message); return fail(500, 'retry', 'Processing failed; please retry.'); }   // non-2xx makes Dodo retry
+}
+
+// ---------- owner dashboard (/admin on the site): a separate sign-in that only the ADMIN_EMAILS Google accounts can pass ----------
+const ADMIN_TTL_S = 24 * 3600;
+async function startAdminSession(env, email) {
+  const token = newToken().replace(/^fr_/, 'fra_'), h = await sha256hex(token);
+  await env.KV.put(`adm:${h}`, email, { expirationTtl: ADMIN_TTL_S }); return token;
+}
+async function adminAuthenticate(req, env) {
+  const m = /^Bearer (fra_[A-Za-z0-9_-]{40,50})$/.exec(req.headers.get('authorization') || ''); if (!m) return null;
+  const h = await sha256hex(m[1]), email = await env.KV.get(`adm:${h}`);
+  return email && isAdminEmail(env, email) ? { email, hash: h } : null;                      // removed from ADMIN_EMAILS = locked out at once
+}
+async function adminRoute(req, env, url) {
+  const key = `${req.method} ${url.pathname}`, origin = req.headers.get('origin');
+  if (origin && !allowedOrigins(env).has(origin)) return fail(403, 'bad_origin', 'Origin not allowed.');
+  if (key === 'POST /admin/auth') {
+    if (await limited(env, 'RL', 'adm:' + clientIp(req))) return fail(429, 'rate_limited', 'Too many attempts. Try again in a minute.');
+    const { credential } = await readJson(req);
+    const u = await verifyGoogleToken(credential, { aud: env.GOOGLE_CLIENT_ID, keys: await googleKeys() });
+    if (!u) return fail(401, 'bad_token', 'Could not verify that Google sign-in.');
+    if (!isAdminEmail(env, u.email)) return fail(403, 'not_admin', 'This Google account is not allowed to open the dashboard.');
+    return json({ token: await startAdminSession(env, u.email), email: u.email, name: u.name, expiresInSeconds: ADMIN_TTL_S });
+  }
+  const adm = await adminAuthenticate(req, env); if (!adm) return fail(401, 'unauthorized', 'Please sign in again.');
+  if (key === 'POST /admin/signout') { await env.KV.delete(`adm:${adm.hash}`); return json({ ok: true }); }
+  if (key === 'GET /admin/overview') {
+    const days = Math.min(365, Math.max(7, parseInt(url.searchParams.get('days'), 10) || 30)), now = Date.now();
+    const [users, ga] = await Promise.all([listUsers(env), gaOverview(env, days)]);
+    return json({ mode: env.DODO_ENV || 'test_mode', days, generatedAt: now, signedInAs: adm.email, ...summarize(users, now, days), ga });
+  }
+  if (key === 'GET /admin/users') {
+    const users = (await listUsers(env)).map(u => userRow(u.id, u)).sort((a, b) => (b.joined || 0) - (a.joined || 0));
+    return json({ mode: env.DODO_ENV || 'test_mode', users });
+  }
+  // Adds accounts that signed in before the registry existed (found through their session index). Call again with `cursor` until `done`.
+  if (key === 'POST /admin/backfill') {
+    const { cursor } = await readJson(req), prefix = `${env.DODO_ENV === 'live_mode' ? 'live:' : ''}u:`;
+    const l = await env.KV.list({ prefix, cursor: typeof cursor === 'string' ? cursor : undefined, limit: 25 });
+    const subs = [...new Set(l.keys.map(k => k.name.slice(prefix.length).split(':')[0]).filter(s => /^[A-Za-z0-9._-]{1,64}$/.test(s)))];
+    let added = 0; for (const sub of subs) { try { if ((await refreshUser(env, sub)).profile) added++; } catch (e) { console.error('backfill', sub, e.message); } }
+    return json({ added, done: l.list_complete, cursor: l.list_complete ? null : l.cursor });
+  }
+  return fail(404, 'not_found', 'Not found.');
 }
 
 // ---------- local development only: enabled by ENABLE_DEV_ROUTES=1 in server/.dev.vars, which is never deployed ----------
@@ -212,12 +282,17 @@ async function devRoutes(req, env, url) {
     const { sub = 'dev-user', email = 'dev@example.com', name = 'Dev User' } = await readJson(req);
     if (!/^[A-Za-z0-9._-]{1,64}$/.test(sub)) return fail(400, 'bad_sub', 'bad sub');
     const acct = accountFor(env)(sub); await acct.upsertProfile({ name: String(name).slice(0, 100), email: String(email).slice(0, 200), picture: '' });
-    return json({ token: await startSession(env, sub), account: await acct.view() });
+    const account = await refreshUser(env, sub, true);
+    return json({ token: await startSession(env, sub), account });
+  }
+  if (url.pathname === '/dev/admin-login' && req.method === 'POST') {       // same allow-list as the real sign-in, minus Google
+    const { email } = await readJson(req); if (!isAdminEmail(env, email)) return fail(403, 'not_admin', 'Not allowed.');
+    return json({ token: await startAdminSession(env, String(email).toLowerCase()) });
   }
   if (url.pathname === '/dev/reset' && req.method === 'POST') {            // wipe one test account (and its sessions) so each test starts clean
     const { sub = 'demo-google-user' } = await readJson(req);
     if (!/^[A-Za-z0-9._-]{1,64}$/.test(sub)) return fail(400, 'bad_sub', 'bad sub');
-    await accountFor(env)(sub).destroy(); await endSessions(env, sub); return json({ ok: true });
+    await accountFor(env)(sub).destroy(); await endSessions(env, sub); await env.KV.delete(userKey(env, sub)); return json({ ok: true });
   }
   if (url.pathname === '/dev/grant' && req.method === 'POST') {
     const a = await authenticate(req, env); if (!a) return fail(401, 'unauthorized', 'Sign in first.');
@@ -226,7 +301,7 @@ async function devRoutes(req, env, url) {
     else if (plan === 'monthly' || plan === 'yearly') await acct.setSub({ id: 'sub_dev', plan, status, nextBillingDate: Number.isFinite(nextBillingDate) ? nextBillingDate : now + 30 * 86400000, cancelAtPeriodEnd: !!cancelAtPeriodEnd, endsAt: null });
     else { await acct.revokeLifetime(); await acct.setSub(null); }
     if (PLANS[plan]) { await acct.setCustomer('cus_dev'); await acct.recordPayment({ id: 'pay_dev1', plan, amount: { monthly: 149, yearly: 1499, lifetime: 3499 }[plan], currency: 'INR', at: now, status: 'succeeded', subId: null }); }
-    return json({ account: await acct.view() });
+    return json({ account: await refreshUser(env, a.sub) });
   }
   return null;
 }
@@ -240,6 +315,7 @@ export default {
       if (req.method === 'POST' && url.pathname === '/webhooks/dodo') return await webhook(req, env);          // server-to-server: no CORS
       if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname === '/webhooks/dodo') return json({ ok: true, message: 'Dodo Payments posts signed events to this address.' });   // so an address check or a browser visit looks healthy
       if (env.ENABLE_DEV_ROUTES === '1' && url.pathname.startsWith('/dev/')) { const r = await devRoutes(req, env, url); if (r) return done(r); }
+      if (url.pathname.startsWith('/admin/')) return done(await adminRoute(req, env, url));
       const key = `${req.method} ${url.pathname}`;
       const open = key === 'GET /health' || key === 'POST /auth/google';
       let handler = routes[key], m = null;

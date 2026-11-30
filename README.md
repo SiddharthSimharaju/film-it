@@ -20,6 +20,10 @@ Give any photo the look of classic Fujifilm, Kodak, Ilford and Polaroid film sto
 - **Install as an app (optional):** Filmroom is a progressive web app. The website works exactly as before in any browser; an **Install app** link (next to Terms and Privacy) adds it to a phone's Home Screen or a desktop's apps, opens it full screen, and lets it start offline once visited. Android and desktop Chrome/Edge get a one-tap install; iPhone and iPad get a short "Share → Add to Home Screen" guide (Apple has no install prompt). Files: `manifest.webmanifest`, `icon-*.png`, `sw.js` (film looks are cached on first use; the page is fetched network-first so a new deploy always wins when online).
 - **Steady layout on phones:** the photo box keeps the same size on the Film, Crop and Adjustments tabs; the panels underneath fill the same space.
 
+## Owner dashboard
+
+[filmroom.in/admin](https://filmroom.in/admin/) is a private dashboard for the owner: sign-ups, the list of people (with CSV download), plans, revenue, and visitors, funnel and sources from Google Analytics. Google sign-in, limited to the emails in the `ADMIN_EMAILS` Worker secret. Setup and protection: [docs/ADMIN.md](docs/ADMIN.md).
+
 ## Plans and payments
 
 Payments are handled by [Dodo Payments](https://dodopayments.com) (hosted checkout, tax and invoices). A small API in [`server/`](server/) (a Cloudflare Worker) verifies the Google sign-in, creates the checkout, receives Dodo's signed webhook and is the only thing that can grant a plan. The page only asks the server what plan the account has. Setup, deployment and the test-to-live checklist are in [server/README.md](server/README.md).
@@ -50,8 +54,8 @@ Identity, plans, billing and the signed-in Free download count are owned by the 
 
 Tests (all local, no network, no money):
 
-- **Server unit tests (54):** `cd server && npm test`. Webhook signatures, Google token checks, plan rules, webhook handling.
-- **Server end-to-end (43):** with the Worker and `node server/test/mock-dodo.mjs` running, `node server/test/e2e-local.mjs`. The whole purchase, renewal, cancel, refund and delete flow against a mock Dodo.
+- **Server unit tests (63):** `cd server && npm test`. Webhook signatures, Google token checks, plan rules, webhook handling.
+- **Server end-to-end (54):** with the Worker and `node server/test/mock-dodo.mjs` running, `node server/test/e2e-local.mjs`. The whole purchase, renewal, cancel, refund and delete flow against a mock Dodo.
 - **Browser suite (99):** same two processes plus `python3 -m http.server 8731`, then open <http://localhost:8731/tests/run.html> (`?only=ACC-7,SRV-1` runs just those). After editing any inline script, run `python3 tools/update-csp.py` to refresh the content-security policy.
 
 ## Accounts (Google sign-in)

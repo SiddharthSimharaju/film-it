@@ -171,6 +171,24 @@ try {
   await webhook('payment.succeeded', { payment_id: 'pay_GB1' }); await webhook('subscription.active', { subscription_id: 'sub_GB' });
   assert.equal((await call('/me', { token: tb })).body.account.plan, 'monthly'); assert.equal(gaLog.length, before); ok('a visitor who declined analytics gets their plan and sends Google nothing');
 
+  // ---- owner dashboard: who can open it, and what it shows ----
+  const adminLogin = async email => (await fetch(API + '/dev/admin-login', { method: 'POST', body: JSON.stringify({ email }) }));
+  assert.equal((await adminLogin('stranger@example.com')).status, 403); ok('an email that is not on the ADMIN_EMAILS list cannot get an admin session');
+  const adm = (await (await adminLogin('Admin@Example.com')).json()).token; assert.match(adm, /^fra_/); ok('an allowed email gets an admin session (case does not matter)');
+  assert.equal((await call('/admin/overview')).status, 401); assert.equal((await call('/admin/users')).status, 401); ok('the dashboard data needs an admin session');
+  assert.equal((await call('/admin/overview', { token: t })).status, 401); assert.equal((await call('/admin/users', { token: t })).status, 401); ok('a normal signed-in customer session cannot read the dashboard');
+  assert.equal((await call('/me', { token: adm })).status, 401); ok('an admin session is not a customer session either');
+  assert.equal((await fetch(API + '/admin/users', { headers: { authorization: 'Bearer ' + adm, origin: 'https://evil.example' } })).status, 403); ok('the dashboard refuses other websites');
+  const people = (await call('/admin/users', { token: adm })).body.users, byId = Object.fromEntries(people.map(x => [x.id, x]));
+  assert.ok(byId.signer && byId.buyer2 && !byId.leaver, 'signed-in accounts are listed, deleted ones are not');
+  assert.equal(byId.buyer2.email, 'buyer2@example.com'); assert.ok(byId.buyer2.joined > 0 && byId.buyer2.lastSignIn >= byId.buyer2.joined); ok('every sign-in is listed with email and dates, and deleted accounts are removed');
+  assert.deepEqual([byId.monthly1.plan, byId.monthly1.status], ['yearly', 'active']); ok("a plan change from Dodo's webhook shows up in the list");
+  const ov = (await call('/admin/overview?days=7', { token: adm })).body;
+  assert.equal(ov.series.length, 7); assert.equal(ov.totals.users, people.length); assert.equal(ov.ga.connected, false); assert.equal(ov.mode, 'test_mode');
+  assert.equal(ov.plans.free + ov.plans.monthly + ov.plans.yearly + ov.plans.lifetime, people.length); assert.equal(ov.series[6].signups, ov.totals.newToday); ok('the overview adds up (users, plans, daily sign-ups) and says Google Analytics is not connected yet');
+  assert.equal((await call('/admin/backfill', { token: adm, method: 'POST', json: {} })).body.done, true); ok('"add earlier sign-ups" runs');
+  await call('/admin/signout', { token: adm, method: 'POST' }); assert.equal((await call('/admin/users', { token: adm })).status, 401); ok('signing out of the dashboard ends that session');
+
   console.log(`\n${n} checks passed`);
 } catch (e) { console.error('\nFAILED:', e.message, '\n', e.stack.split('\n').slice(0, 4).join('\n')); process.exitCode = 1; }
 finally { mock.close(); gaMock.close(); }
