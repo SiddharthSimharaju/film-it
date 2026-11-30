@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-D798hDx3yYFZNJS3rW5dFQ37a31etDC7IRV6Bgrw0iI=' 'sha256-2h2HD9hpddKSGaiVt3DtqFSMY0JzTx2ZiF0m6tQals8=' 'sha256-IoU3BCA0f6q/o+rHs3ayG7dyZAZeNd53Jo9cuBo0gfk=' https://accounts.google.com/gsi/client https://www.googletagmanager.com/gtag/js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://accounts.google.com/gsi/ https://filmroom-api.siddharth-simharaju.workers.dev http://localhost:8787 https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-D798hDx3yYFZNJS3rW5dFQ37a31etDC7IRV6Bgrw0iI=' 'sha256-tzAvTnDEwFqRf6Zbkr7VGYqbs0Akr/MXLQ+EoD8X42w=' 'sha256-IoU3BCA0f6q/o+rHs3ayG7dyZAZeNd53Jo9cuBo0gfk=' https://accounts.google.com/gsi/client https://www.googletagmanager.com/gtag/js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://accounts.google.com/gsi/ https://filmroom-api.siddharth-simharaju.workers.dev http://localhost:8787 https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin">
 <!-- Clickjacking guard: the page stays hidden unless it is the top window or framed by our own origin. -->
 <style id="antiframe">html{display:none!important}</style>
@@ -15,6 +15,9 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Filmroom"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Filmroom">
 <meta property="og:title" content="Filmroom: edit your photos like film">
@@ -301,7 +304,9 @@
      real links in the page HTML on purpose: Google's branding check looks for a privacy-policy link on the homepage. */
   .dock { position:relative; }
   .legalbar { display:none; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:max-content; max-width:calc(100% - 24px); flex-wrap:nowrap; white-space:nowrap; align-items:center; gap:10px; padding-top:10px; padding-bottom:10px; font-size:14px; line-height:21px; color:var(--muted); }
-  .legalbar a { color:inherit; text-decoration:none; } .legalbar a:hover { color:#fff; }
+  .legalbar a, .legalbar button { color:inherit; text-decoration:none; } .legalbar a:hover, .legalbar button:hover { color:#fff; }
+  .legalbar button { background:none; border:0; padding:0; margin:0; font:inherit; cursor:pointer; } .legalbar [hidden] { display:none; }
+  .howto { margin:4px 0 22px; padding-left:22px; text-align:left; line-height:1.55; } .howto li { margin:6px 0; }
   body:not(.has) .legalbar { display:flex; } body:not(.has) #controls { visibility:hidden; }
   .fine { text-align:center; color:var(--muted); font-size:12.5px; line-height:1.55; margin:14px 0 0; }
   .fine a, .consent a, .asec a.lnk { color:#c3c8ff; text-decoration:underline; text-underline-offset:2px; } .fine a:hover, .consent a:hover, .asec a.lnk:hover { color:#fff; }
@@ -387,9 +392,8 @@
   @media (max-width:560px) { .consent { left:10px; right:10px; bottom:10px; max-width:none; } }
 
   /* ===================== phone layout (640px wide and under) =====================
-     The photo gets the screen. The header is a roomy row of buttons with the Film / Crop / Adjustments tabs under it. Browsing films shows the shelf;
-     tapping a film swaps the shelf for that film's Filter / Grain sliders, with a close button that brings the shelf back. */
-  .cthead { display:none; }
+     The photo gets the screen. The header is a roomy row of buttons with the Film / Crop / Adjustments tabs under it. The Film tab shows the Filter / Grain sliders
+     right above the shelf of films, so looks can be flipped and tuned without leaving the screen. */
   @media (max-width:640px) {
     .app { grid-template-rows:auto minmax(0,1fr) auto auto auto; }
     .top { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"logo actions" "nav nav"; gap:14px 8px; align-items:center; padding:calc(12px + env(safe-area-inset-top, 0px)) 12px 6px; }
@@ -404,14 +408,18 @@
 
     .dock { padding:0 8px; }
     body:not(.has) .dock { min-height:46px; }                          /* keeps room for the Terms / Privacy bar before a photo is open */
-    #controls { display:none; }                                         /* browsing films: no sliders */
-    body.has.fedit #controls:not(.hide) { display:grid; }              /* a film was tapped: sliders replace the shelf */
-    body.has.fedit .shelf, body[data-tab="crop"] .shelf, body[data-tab="adjust"] .shelf { display:none; }       /* the photo gets that room back */
+    #controls { display:none; } body.has #controls:not(.hide) { display:grid; }      /* Filter and Grain sit right above the films whenever a photo is open, so you can flip between looks and tune them without any extra taps */
+    body[data-tab="crop"] .shelf, body[data-tab="adjust"] .shelf { display:none; }       /* (the shelf is only shown on the Film tab) ... */
+    /* ... but the photo box must NOT change size when you switch tabs. The Film tab's sliders + shelf set the height of the bottom area (JS keeps --bottomh up to date),
+       and the Crop and Adjustments panels fill that same height, spacing their rows out evenly to use it */
+    body.has[data-tab="crop"] .dock, body.has[data-tab="adjust"] .dock { min-height:var(--bottomh, 0px); }
+    body.has[data-tab="film"] .dock { min-height:var(--dockfilm, 0px); }                               /* the sliders card takes whatever the shelf leaves of the shared height */
+    body.has[data-tab="crop"] .croppanel.on, body.has[data-tab="adjust"] .adjpanel.on, body.has[data-tab="film"] #controls { align-content:space-evenly; }
     /* the Film, Adjustments and Crop panels all stretch to the full width (the dock already has the side padding) and never touch the screen edge or the iPhone home bar */
-    .dock > .card:not(.legalbar) { width:100%; padding:6px 12px 8px; border-radius:18px; margin-bottom:calc(12px + env(safe-area-inset-bottom, 0px)); }
-    #controls { gap:0; grid-template-columns:minmax(0,1fr); }
-    #controls .ctl { display:grid; grid-template-columns:46px minmax(0,1fr) 40px; align-items:center; gap:8px; font-size:14px; }     /* label | slider | value, so both tracks line up */
-    #controls .ctl input[type=range] { width:100%; min-width:0; } #controls .ctl output { text-align:right; min-width:0; }
+    .dock > .card:not(.legalbar) { width:100%; padding:12px 14px 8px; border-radius:18px; margin-bottom:calc(12px + env(safe-area-inset-bottom, 0px)); }
+    #controls { gap:0 18px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #controls .ctl { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:0 8px; font-size:14px; }     /* name and value on the top row, the slider under them (same as Exposure / Contrast) */
+    #controls .ctl input[type=range] { grid-column:1 / -1; grid-row:2; width:100%; min-width:0; } #controls .ctl output { grid-column:2; grid-row:1; text-align:right; min-width:0; }
     /* compact, but still easy to grab: a 34px-tall touch area around a slim track, a 22px thumb, rows close together */
     /* the invisible 34px box is the touch area; the visible track is its own slim, ROUNDED bar drawn on the track part (a gradient painted on the box itself would have square ends) */
     input[type=range] { height:34px; touch-action:pan-y; background:transparent !important; border-radius:0; -webkit-tap-highlight-color:transparent; }
@@ -425,9 +433,6 @@
     .adjpanel.on { gap:0 18px; } .adj .ah { margin-bottom:-2px; font-size:13px; } .adj input[type=range] { height:34px; } .adjpanel .btn { height:30px; font-size:13px; margin-top:2px; }
     .croppanel.on { gap:3px 10px; } .croppanel .ctl { gap:8px; font-size:14px; } .chip { padding:6px 12px; font-size:12.5px; border-radius:11px; }
     .croppanel .btn.sm { height:30px; font-size:13px; padding:0 12px; } .cropact { gap:6px; }
-    .cthead { display:flex; align-items:center; justify-content:space-between; min-height:28px; }
-    .cthead b { font-size:12px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:#fff; }
-    .ctlx { width:28px; height:28px; border-radius:50%; border:0; padding:0; cursor:pointer; color:#fff; background:rgba(255,255,255,.16); display:grid; place-items:center; } .ctlx svg { width:12px; height:12px; }
 
     .shelf { padding-bottom:env(safe-area-inset-bottom, 0px); }
     .strip { padding:2px 6px 12px; } .film { flex:0 0 80px; gap:4px; font-size:11px; }
@@ -435,7 +440,7 @@
     .lockbadge { top:2px; right:8px; width:20px; height:20px; } .lockbadge svg { width:11px; height:11px; }
     /* accessibility on phones: nothing under 12 px on screen (the page renders at 90%) ... */
     .film { flex:0 0 auto; min-width:86px; padding:0 6px; font-size:12.8px; white-space:nowrap; }       /* each slot is at least 86px and grows to fit a long name like EKTACHROME 100 */ .ba button { font-size:14px; padding:7px 14px; } .pact .btn.sm { font-size:13.8px; } .chip { font-size:13.8px; }
-    .croppanel .btn.sm, .adjpanel .btn { font-size:13.8px; } .adj .ah { font-size:13.8px; } .cthead b { font-size:13.4px; } #controls .ctl, .croppanel .ctl { font-size:14.4px; }
+    .croppanel .btn.sm, .adjpanel .btn { font-size:13.8px; } .adj .ah { font-size:13.8px; } #controls .ctl, .croppanel .ctl { font-size:14.4px; }
     body.has .caption { display:none; }                                   /* phones: no film name / size label over the photo (the photo's name and look are still read out by screen readers via the preview's label) */
     /* thumbnails on phones: a tap only switches photos. The remove X is a small badge on the top-left corner of the photo that is open (not a button laid over its middle), so a tap on the picture can't open the remove dialog by mistake */
     .pt { overflow:visible; } .pt img { border-radius:8px; }
@@ -443,8 +448,8 @@
     .pt .rm::after { content:''; position:absolute; inset:-1px; }                                  /* 24 px tap area, 20 px of it outside the picture's middle */
     .pt:hover:not(.on) .rm { display:none; }
     /* ... and every small control gets an invisible hit area of at least 44 px on screen, centred on it, so a fingertip does not have to be exact */
-    .navbtn, #dl, #dlcaret, #acctbtn, .ba button, #addphotos, #applyall, .ctlx, .legalbar a { position:relative; }
-    .navbtn::after, #dl::after, #dlcaret::after, .ba button::after, #addphotos::after, #applyall::after, .ctlx::after, .legalbar a::after, #acctbtn::before
+    .navbtn, #dl, #dlcaret, #acctbtn, .ba button, #addphotos, #applyall, .legalbar a, .legalbar button { position:relative; }
+    .navbtn::after, #dl::after, #dlcaret::after, .ba button::after, #addphotos::after, #applyall::after, .legalbar a::after, .legalbar button::after, #acctbtn::before
       { content:''; position:absolute; left:50%; top:50%; width:max(100%, 49px); height:max(100%, 49px); transform:translate(-50%,-50%); }       /* (the account button uses ::before: its ::after is the PRO badge) */
     .h { width:40px; height:40px; margin:-20px 0 0 -20px; } .h::after { inset:13px; }                  /* crop handles: easy to grab */
   }
@@ -548,9 +553,8 @@
   </div>
 
   <div class="dock">
-    <div class="card legalbar" id="legalbar"><a href="terms/">Terms of Service</a><span aria-hidden="true">·</span><a href="privacy/">Privacy Policy</a></div>
+    <div class="card legalbar" id="legalbar"><a href="terms/">Terms of Service</a><span aria-hidden="true">·</span><a href="privacy/">Privacy Policy</a><span aria-hidden="true" id="installsep" hidden>·</span><button type="button" id="installbtn" hidden>Install app</button></div>
     <div class="card controls off" id="controls">
-      <div class="cthead"><b id="ctlname">Original</b><button type="button" class="ctlx" id="ctlclose" aria-label="Back to all films"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l9 9M11.5 2.5l-9 9"/></svg></button></div>
       <label class="ctl">Filter<input type="range" id="amt" min="0" max="100" value="100"><output id="amtv">100%</output></label>
       <label class="ctl">Grain<input type="range" id="grn" min="0" max="100" value="40"><output id="grnv">40%</output></label>
     </div>
@@ -943,12 +947,8 @@ function setBefore(v, quiet) {
   if (hasImage && !quiet) render();
 }
 document.getElementById('ba').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { if (b.dataset.v === '0') track('compare_before_after', { signed_in:who() }); setBefore(b.dataset.v === '0'); } });
-// Phone only: tapping a film replaces the shelf with that film's Filter / Grain sliders; the X on them brings the shelf back (CSS does the rest from body.fedit).
-const isPhone = () => window.matchMedia('(max-width:640px)').matches;
-function setFilmEdit(on) { document.body.classList.toggle('fedit', !!on); }
 function select(f, btn) {
   if (before) setBefore(false);
-  if (isPhone()) setFilmEdit(true);
   current = f; track('look_selected', { look:f.id, locked:lookLocked(f), has_photo:hasImage });
   strip.querySelectorAll('.film').forEach(x => x.classList.toggle('active', x === btn));
   render(); warmAround(f);
@@ -977,7 +977,7 @@ async function render() {
   syncA11y();
   if (!hasImage) return;
   const my = ++token;
-  tag.textContent = current.label; $('ctlname').textContent = current.label;
+  tag.textContent = current.label;
   $('filmpill').textContent = before ? 'Original' : current.label; $('filmname').textContent = current.label; updateProTag();
   $('filmmeta').textContent = current.lut ? `ISO ${current.iso} · colour lookup from real film` : 'No film look applied';
   let t = null;
@@ -1205,16 +1205,32 @@ function resetCrop() {
 // ---------- Tabs: Film | Crop | Adjustments ----------
 let tab = 'film';
 const adj = { exposure:0, contrast:0, highlights:0, shadows:0 };
-$('ctlclose').onclick = () => setFilmEdit(false);
 function applyTab() {
-  if (tab !== 'film') setFilmEdit(false);                  // leaving the Film tab: the shelf is back when you return
   document.body.dataset.tab = tab;                         // lets the phone layout hide the film shelf outside the Film tab
   controls.classList.toggle('hide', tab !== 'film');
   $('adjpanel').classList.toggle('on', tab === 'adjust');
   $('adjtab').classList.toggle('on', tab === 'film'); cropbtn.classList.toggle('on', tab === 'crop'); $('adjstab').classList.toggle('on', tab === 'adjust');
   syncA11y();
+  requestAnimationFrame(syncBottom);
   requestAnimationFrame(() => { if (editing) layout(); });  // the stage can change size with the tab (phone: the shelf hides), so re-measure the crop frame against the photo
 }
+// Phone: the photo box keeps one size on every tab. The Film tab (sliders + shelf) is the tallest, so its height is the height of the whole bottom area.
+function syncBottom() {
+  if (!document.body.classList.contains('has') || tab !== 'film' || !matchMedia('(max-width:640px)').matches) return;
+  const root = document.documentElement, dock = $('controls').parentElement, shelf = document.querySelector('.shelf');
+  root.style.setProperty('--dockfilm', '0px');                                               // measure each tab at its natural height (offsetHeight is in CSS px; getBoundingClientRect is scaled by the page's 90% zoom)
+  const film = dock.offsetHeight + shelf.offsetHeight;
+  const natural = panel => {                                                                 // a hidden panel, laid out off-screen at the dock's width
+    const keep = panel.getAttribute('style'), on = panel.classList.contains('on'); panel.classList.add('on');
+    panel.style.cssText = 'position:absolute;visibility:hidden;left:' + getComputedStyle(dock).paddingLeft + ';right:' + getComputedStyle(dock).paddingRight + ';width:auto';
+    const h = panel.offsetHeight + parseFloat(getComputedStyle(panel).marginBottom || 0);
+    if (keep === null) panel.removeAttribute('style'); else panel.setAttribute('style', keep); if (!on) panel.classList.remove('on'); return h;
+  };
+  const total = Math.ceil(Math.max(film, natural($('adjpanel')), natural($('croppanel'))));
+  if (total > 60) { root.style.setProperty('--bottomh', total + 'px'); root.style.setProperty('--dockfilm', (total - shelf.offsetHeight) + 'px'); }
+}
+addEventListener('resize', () => requestAnimationFrame(syncBottom));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(syncBottom));
 cropbtn.onclick = () => { if (!editing) enterCrop(); tab = 'crop'; applyTab(); };
 $('adjtab').onclick = async () => { if (editing) await exitCrop(true); tab = 'film'; applyTab(); };
 $('adjstab').onclick = async () => { if (editing) await exitCrop(true); tab = 'adjust'; applyTab(); };
@@ -1345,7 +1361,7 @@ async function activate(i, o = {}) {
   cur = i; origKey = p.origKey; origLabel = p.origLabel; fileName = p.fileName; $('fname').textContent = $('docname').textContent = fileName;
   applyState(p.state);
   hasImage = true; drop.classList.add('has'); dl.disabled = false; $('dlcaret').disabled = false; cropbtn.disabled = false; $('adjtab').disabled = false; $('adjstab').disabled = false;
-  document.body.classList.add('has'); controls.classList.remove('off');
+  document.body.classList.add('has'); controls.classList.remove('off'); requestAnimationFrame(() => requestAnimationFrame(syncBottom));
   applyTab(); renderPhotos();
   await render();
   warmLuts();
@@ -1453,7 +1469,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('confirm
 function resetEmpty() {
   hasImage = false; cur = -1; clearTimeout(thumbT);
   if (imgTex) { gl.deleteTexture(imgTex); imgTex = null; } if (srcBmp && srcBmp.close) srcBmp.close(); srcBmp = null;
-  drop.classList.remove('has'); document.body.classList.remove('has'); setFilmEdit(false);
+  drop.classList.remove('has'); document.body.classList.remove('has');
   dl.disabled = true; $('dlcaret').disabled = true; cropbtn.disabled = true; $('adjtab').disabled = true; $('adjstab').disabled = true; controls.classList.add('off');
   origKey = null; origLabel = ''; tab = 'film'; applyState(defaultState()); applyTab(); renderPhotos(); updateProTag();
 }
@@ -2027,6 +2043,32 @@ $('acctbtn').onclick = () => { if (user) openAccount(); else { renderSignIn(); o
 refreshPlanUI();
 restoreSession().then(() => { refreshPlanUI(); handleCheckoutReturn(); linkAnalytics(); });
 idle(prefetchLuts, 3000);                                                   // after the page is up: fetch every look in the background
+// ---------- Install as an app (PWA): optional. The website works exactly the same without it ----------
+// Chrome / Edge / Android offer a one-tap install (beforeinstallprompt); iPhone and iPad have no such prompt, so we show the three taps it takes.
+let installEvt = null;
+function isStandalone() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+function isIOS() { return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function syncInstall() { const can = !isStandalone() && (!!installEvt || isIOS()); $('installbtn').hidden = !can; $('installsep').hidden = !can; }
+function showIosInstall() {
+  const cs = $('csheet'); cs.textContent = '';
+  const h = document.createElement('h2'); h.id = 'ctitle'; h.textContent = 'Install Filmroom';
+  const t = document.createElement('p'); t.className = 'ctext'; t.textContent = 'Add Filmroom to your Home Screen to open it like an app, full screen:';
+  const ol = document.createElement('ol'); ol.className = 'howto';
+  ['Tap the Share button in your browser\'s toolbar.', 'Scroll down and choose Add to Home Screen.', 'Tap Add.'].forEach(x => { const li = document.createElement('li'); li.textContent = x; ol.append(li); });
+  const act = document.createElement('div'); act.className = 'cact';
+  const ok = document.createElement('button'); ok.className = 'btn white'; ok.id = 'cno'; ok.textContent = 'Got it'; ok.onclick = closeConfirm;
+  act.append(ok); cs.append(h, t, ol, act);
+  $('confirm').classList.add('open'); document.body.classList.add('modal-open'); ok.focus({ preventScroll:true });
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; syncInstall(); });
+addEventListener('appinstalled', () => { installEvt = null; syncInstall(); track('app_installed'); toast('Filmroom is installed. Open it from your home screen.', 4000); });
+$('installbtn').onclick = async () => {
+  track('install_clicked', { method: installEvt ? 'prompt' : 'ios_steps' });
+  if (!installEvt) return showIosInstall();
+  const e = installEvt; installEvt = null; syncInstall();                     // the browser lets each prompt be used once
+  try { e.prompt(); const c = await e.userChoice; track('install_choice', { outcome: c.outcome }); } catch (err) {}
+};
+syncInstall();
 if ('serviceWorker' in navigator && !IS_LOCAL) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));   // keeps the looks for next time
 window.addEventListener('focus', () => { if (user) refreshAccount(); });
 [[amt, 'amtv'], [grn, 'grnv']].forEach(([el, out]) => {

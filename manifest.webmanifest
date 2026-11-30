@@ -1,0 +1,18 @@
+{
+  "name": "Filmroom",
+  "short_name": "Filmroom",
+  "description": "Give any photo the look of classic Fujifilm, Kodak and Ilford film. Everything runs on your device.",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#06061c",
+  "theme_color": "#06061c",
+  "categories": ["photo", "graphics", "productivity"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

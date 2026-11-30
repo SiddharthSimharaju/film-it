@@ -17,6 +17,8 @@ Give any photo the look of classic Fujifilm, Kodak, Ilford and Polaroid film sto
 - **Any format in:** JPG, PNG, WebP, AVIF, BMP, GIF, HEIC and TIFF.
 - **Any format out:** the same format as the original, or PNG, JPEG, WebP, TIFF and BMP (AVIF where the browser supports it). Browsers can't write HEIC, so those photos save as JPEG.
 - **Full resolution:** processing happens on the GPU at the photo's original size.
+- **Install as an app (optional):** Filmroom is a progressive web app. The website works exactly as before in any browser; an **Install app** link (next to Terms and Privacy) adds it to a phone's Home Screen or a desktop's apps, opens it full screen, and lets it start offline once visited. Android and desktop Chrome/Edge get a one-tap install; iPhone and iPad get a short "Share → Add to Home Screen" guide (Apple has no install prompt). Files: `manifest.webmanifest`, `icon-*.png`, `sw.js` (film looks are cached on first use; the page is fetched network-first so a new deploy always wins when online).
+- **Steady layout on phones:** the photo box keeps the same size on the Film, Crop and Adjustments tabs; the panels underneath fill the same space.
 
 ## Plans and payments
 
@@ -50,7 +52,7 @@ Tests (all local, no network, no money):
 
 - **Server unit tests (54):** `cd server && npm test`. Webhook signatures, Google token checks, plan rules, webhook handling.
 - **Server end-to-end (43):** with the Worker and `node server/test/mock-dodo.mjs` running, `node server/test/e2e-local.mjs`. The whole purchase, renewal, cancel, refund and delete flow against a mock Dodo.
-- **Browser suite (94):** same two processes plus `python3 -m http.server 8731`, then open <http://localhost:8731/tests/run.html> (`?only=ACC-7,SRV-1` runs just those). After editing any inline script, run `python3 tools/update-csp.py` to refresh the content-security policy.
+- **Browser suite (98):** same two processes plus `python3 -m http.server 8731`, then open <http://localhost:8731/tests/run.html> (`?only=ACC-7,SRV-1` runs just those). After editing any inline script, run `python3 tools/update-csp.py` to refresh the content-security policy.
 
 ## Accounts (Google sign-in)
 

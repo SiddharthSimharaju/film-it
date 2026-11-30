@@ -268,29 +268,29 @@ const hash = async (algo, buf) => btoa(String.fromCharCode(...new Uint8Array(awa
     const ok = dl.top >= 10 && acct.right <= 386 && dl.right < acct.left && logo.right < dl.left && nav.top >= Math.max(dl.bottom, acct.bottom) + 6 && nav.width > 330;
     return { pass: ok, detail: `buttons top ${Math.round(dl.top)}px, sign-in right edge ${Math.round(acct.right)}/390, tabs start ${Math.round(nav.top)} (buttons end ${Math.round(dl.bottom)}), tabs ${Math.round(nav.width)}px wide` };
   });
-  await check('MOB-2', 'Phone: a portrait photo is shown big (at least 310 x 420 px on a 390 x 700 screen; it was 252 x 336)', async () => {
-    const c = R('#cv'); return { pass: c.width >= 310 && c.height >= 420, detail: `photo ${Math.round(c.width)} x ${Math.round(c.height)}` };
+  await check('MOB-2', 'Phone: a portrait photo is still shown big with the Filter / Grain sliders and the film shelf both on screen (at least 255 x 340 px on a 390 x 700 screen; on a real 844 px tall phone it is far larger)', async () => {
+    const c = R('#cv'); return { pass: c.width >= 255 && c.height >= 340, detail: `photo ${Math.round(c.width)} x ${Math.round(c.height)}` };
   });
-  await check('MOB-3', 'Phone: browsing shows the film shelf; tapping a film swaps it for that film\'s Filter / Grain sliders with its name and an X; the X brings the shelf back', async () => {
-    const browse = shown('.shelf') && !shown('#controls');
+  await check('MOB-3', 'Phone: with a photo open, Filter and Grain sit right above the film shelf (no popup, no X): tapping another film keeps both on screen and the sliders keep their place', async () => {
+    const both = () => shown('.shelf') && shown('#controls') && shown('#amt') && shown('#grn');
+    const above = () => R('#controls').bottom <= R('.shelf').top + 2;
+    const before = both() && above(), top0 = Math.round(R('#controls').top);
     lookBtn('S400').click(); await sleep(500);
-    const editing = !shown('.shelf') && shown('#controls') && shown('#amt') && shown('#grn') && /SUPERIA 400/i.test($$('#ctlname').textContent) && shown('#ctlclose');
-    const photoWhileEditing = R('#cv').height;
-    $$('#ctlclose').click(); await sleep(400);
-    const back = shown('.shelf') && !shown('#controls');
-    return { pass: browse && editing && back && photoWhileEditing >= 370, detail: `browse: shelf only ${browse}; tapped: sliders+name+X ${editing} (photo ${Math.round(photoWhileEditing)}px tall); after X: shelf back ${back}` };
+    const after = both() && above() && Math.round(R('#controls').top) === top0 && !$$('#ctlclose') && !$$('#ctlname');
+    const photo = R('#cv').height;
+    return { pass: before && after && photo >= 330, detail: `before tap: both visible, sliders above films ${before}; after tapping Superia 400: ${after} (sliders stayed at y=${top0}); photo ${Math.round(photo)}px tall` };
   });
-  await check('MOB-4', 'Phone: sliders line up (both tracks start at the same place) and fit the screen', async () => {
+  await check('MOB-4', 'Phone: Filter and Grain sit side by side (like Exposure and Contrast), on one row, each with a slider of the same width, and fit the screen', async () => {
     lookBtn('VELV').click(); await sleep(400); const a = R('#amt'), g = R('#grn'), card = R('#controls');
-    const ok = Math.abs(a.left - g.left) < 2 && Math.abs(a.right - g.right) < 2 && a.width > 200 && card.right <= 390 && card.left >= 0; $$('#ctlclose').click(); await sleep(300);
-    return { pass: ok, detail: `filter track ${Math.round(a.left)}-${Math.round(a.right)}, grain track ${Math.round(g.left)}-${Math.round(g.right)}` };
+    const ok = Math.abs(a.top - g.top) < 2 && Math.abs(a.width - g.width) < 2 && g.left >= a.right && a.width > 100 && card.right <= 390 && card.left >= 0;
+    return { pass: ok, detail: `filter track ${Math.round(a.left)}-${Math.round(a.right)} at y=${Math.round(a.top)}, grain track ${Math.round(g.left)}-${Math.round(g.right)} at y=${Math.round(g.top)}` };
   });
-  await check('MOB-5', 'Phone: the Crop and Adjustments tabs hide the film shelf (more room for the photo), the crop frame lines up with the photo, and Film brings the shelf back', async () => {
+  await check('MOB-5', 'Phone: the Crop and Adjustments tabs hide the film shelf (more room for the photo), the crop frame lines up with the photo, and Film brings the shelf and sliders back', async () => {
     lookBtn('S400').click(); await sleep(300); const before = R('#cv').height;
     $$('#cropbtn').click(); await sleep(900); const crop = !shown('.shelf') && !shown('#controls'), c = R('#cv'), b = R('#cb'), aligned = Math.abs(c.left - b.left) < 3 && Math.abs(c.width - b.width) < 4 && Math.abs(c.height - b.height) < 4;
     $$('#adjstab').click(); await sleep(700); const adj = !shown('.shelf') && shown('#adjpanel');
-    $$('#adjtab').click(); await sleep(600); const film = shown('.shelf') && !shown('#controls');
-    return { pass: crop && aligned && adj && film, detail: `crop: shelf hidden ${crop}, frame aligned ${aligned}; adjustments: shelf hidden + panel ${adj}; Film: shelf back, no sliders ${film}` };
+    $$('#adjtab').click(); await sleep(600); const film = shown('.shelf') && shown('#controls');
+    return { pass: crop && aligned && adj && film, detail: `crop: shelf hidden ${crop}, frame aligned ${aligned}; adjustments: shelf hidden + panel ${adj}; Film: shelf and sliders back ${film}` };
   });
   await check('MOB-6', 'Phone: with no photo the layout is the intro, upload button and Terms / Privacy bar (no sliders)', async () => {
     $$('#thumbs .pt .rm').click(); await until(() => $$('#cyes'), 1500); $$('#cyes').click(); await sleep(600);
@@ -317,24 +317,33 @@ const hash = async (algo, buf) => btoa(String.fromCharCode(...new Uint8Array(awa
   await check('MOB-8', 'Phone: the bottom card never touches the edge of the screen (Crop, Adjustments and the film sliders all keep at least 10 px)', async () => {
     const gaps = {}; const lowest = () => Math.max(...[...doc.querySelectorAll('.dock > .card, .croppanel')].filter(e => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0 && e.id !== 'legalbar').map(e => e.getBoundingClientRect().bottom));
     await upload([await png(1200, 1600, 'gap.png')]); await sleep(700);
-    lookBtn('S400').click(); await sleep(400); gaps.film = 700 - lowest(); $$('#ctlclose').click(); await sleep(200);
+    lookBtn('S400').click(); await sleep(400); gaps.film = 700 - lowest(); 
     $$('#cropbtn').click(); await sleep(700); gaps.crop = 700 - lowest(); $$('#adjstab').click(); await sleep(600); gaps.adjust = 700 - lowest(); $$('#adjtab').click(); await sleep(300);
     return { pass: Object.values(gaps).every(g => g >= 10), detail: Object.entries(gaps).map(([k, v]) => `${k} ${Math.round(v)}px`).join(', ') };
   });
 
   await check('MOB-9', 'Phone: the Film, Adjustments and Crop panels all stretch to the full width with side padding', async () => {
     const w = {}; const width = s => { const b = R(s); return [Math.round(b.left), Math.round(b.width)]; };
-    lookBtn('S400').click(); await sleep(400); w.film = width('#controls'); $$('#ctlclose').click(); await sleep(200);
+    lookBtn('S400').click(); await sleep(400); w.film = width('#controls'); 
     $$('#adjstab').click(); await sleep(600); w.adjust = width('#adjpanel');
     $$('#cropbtn').click(); await sleep(800); w.crop = width('#croppanel'); $$('#adjtab').click(); await sleep(400);
     const ok = Object.values(w).every(([l, wd]) => l >= 4 && l <= 14 && wd >= 360 && wd <= 380);
     return { pass: ok, detail: Object.entries(w).map(([k, [l, wd]]) => `${k}: starts ${l}px, ${wd}px wide`).join('; ') };
   });
-  await check('MOB-10', 'Phone: sliders stay easy to grab but compact: a touch area at least 30 px tall on screen (the page renders at 90%), the two film sliders at least 30 px apart, and each panel short (film and crop under 125 px, adjustments under 160)', async () => {
-    lookBtn('S400').click(); await sleep(400); const a = R('#amt'), g = R('#grn'); const filmH = R('#controls').height; const film = [a, g].every(b => b.height >= 30) && (g.top + g.height / 2) - (a.top + a.height / 2) >= 30 && filmH < 125; $$('#ctlclose').click(); await sleep(200);
-    $$('#adjstab').click(); await sleep(600); const adjH = R('#adjpanel').height; const adj = [...doc.querySelectorAll('#adjpanel input[type=range]')].every(e => e.getBoundingClientRect().height >= 30) && adjH < 160;
-    $$('#cropbtn').click(); await sleep(800); const cropH = R('#croppanel').height; const ang = R('#ang').height >= 30 && cropH < 125; $$('#adjtab').click(); await sleep(400);
+  await check('MOB-10', 'Phone: sliders stay easy to grab: a touch area at least 30 px tall on screen (the page renders at 90%) on the Film, Adjustments and Crop tabs, and no panel is taller than 210 px', async () => {
+    lookBtn('S400').click(); await sleep(400); const a = R('#amt'), g = R('#grn'); const filmH = R('#controls').height; const film = [a, g].every(b => b.height >= 30) && filmH < 210;
+    $$('#adjstab').click(); await sleep(600); const adjH = R('#adjpanel').height; const adj = [...doc.querySelectorAll('#adjpanel input[type=range]')].every(e => e.getBoundingClientRect().height >= 30) && adjH < 210;
+    $$('#cropbtn').click(); await sleep(800); const cropH = R('#croppanel').height; const ang = R('#ang').height >= 30 && cropH < 210; $$('#adjtab').click(); await sleep(400);
     return { pass: film && adj && ang, detail: `film ${film} (sliders ${Math.round(a.height)}px, panel ${Math.round(filmH)}px), adjustments ${adj} (panel ${Math.round(adjH)}px), crop ${ang} (panel ${Math.round(cropH)}px)` };
+  });
+  await check('MOB-20', 'Phone: the photo box never changes size or position when you switch between Film, Adjustments and Crop (the panels underneath fill the same space)', async () => {
+    const box = () => { const b = R('.stage'); return [Math.round(b.top), Math.round(b.height)]; };
+    $$('#adjtab').click(); await sleep(600); const film = box(), cv = R('#cv');
+    $$('#adjstab').click(); await sleep(700); const adj = box();
+    $$('#cropbtn').click(); await sleep(900); const crop = box();
+    $$('#adjtab').click(); await sleep(600); const back = box();
+    const same = [adj, crop, back].every(b => Math.abs(b[0] - film[0]) <= 1 && Math.abs(b[1] - film[1]) <= 1);
+    return { pass: same && film[1] >= 330, detail: `photo area (top, height): Film ${film}, Adjustments ${adj}, Crop ${crop}, back to Film ${back}` };
   });
 
   await check('MOB-12', 'Phone: the slider bar is drawn on the track itself as a slim bar with rounded ends (Chrome and Firefox), not painted on the tall touch box, whose ends would be square; the touch box itself has no background', async () => {
@@ -396,7 +405,7 @@ const hash = async (algo, buf) => btoa(String.fromCharCode(...new Uint8Array(awa
     const tabs = ['#adjtab', '#cropbtn', '#adjstab'].every(s => $$(s).getAttribute('aria-pressed') === String($$(s).classList.contains('on')));
     const photo = /Superia 400|SUPERIA 400/i.test($$('#cv').getAttribute('aria-label') || '') && $$('#cv').getAttribute('role') === 'img';
     const pro = (lookBtn('ASTI').getAttribute('aria-label') || '').includes('Pro look');
-    $$('#ctlclose').click(); await sleep(200);
+    
     return { pass: named && valued && live && pressed && tabs && photo && pro, detail: `named ${named}, value read out ${valued}, updates while sliding ${live}, film pressed state ${pressed}, tool pressed state ${tabs}, photo label "${$$('#cv').getAttribute('aria-label')}" ${photo}, Pro film announced ${pro}` };
   });
   await check('A11Y-3', 'Pinch zoom stays on and notch safe areas are used; animations stop for people who ask for reduced motion; controls have no tap delay', async () => {
@@ -455,6 +464,35 @@ const hash = async (algo, buf) => btoa(String.fromCharCode(...new Uint8Array(awa
     $$('.ph .droptxt').click(); await sleep(100); const viaArea = n;
     const css = [...doc.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch (e) { return []; } }).filter(r => r.media && /pointer:\s*coarse/.test(r.media.mediaText)).some(r => [...r.cssRules].some(x => /\.droptxt/.test(x.selectorText) && x.style.display === 'none'));
     return { pass: viaButton === 1 && viaArea === 1 && css, detail: `picker opened ${viaButton}x from the button, ${viaArea}x from the drop area; drop text hidden on touch ${css}` };
+  });
+
+  /* ===================== INSTALL AS AN APP (PWA) ===================== */
+  await check('PWA-1', 'The page can be installed: it links a web app manifest (name, start page, standalone display, 192 / 512 and maskable icons that all load), allows it in the content-security policy, and has the iOS home-screen tags', async () => {
+    const link = doc.querySelector('link[rel=manifest]'); if (!link) return { pass: false, detail: 'no manifest link' };
+    const base = win.location.href, m = await (await fetch(new URL(link.getAttribute('href'), base))).json();
+    const icons = await Promise.all((m.icons || []).map(async i => { const r = await fetch(new URL(i.src, base)); return r.ok && /png/.test(r.headers.get('content-type') || '') ? i : null; }));
+    const sizes = (m.icons || []).map(i => i.sizes + (i.purpose ? ' ' + i.purpose : ''));
+    const csp = doc.querySelector('meta[http-equiv=Content-Security-Policy]').content;
+    const okManifest = m.name === 'Filmroom' && m.display === 'standalone' && !!m.start_url && !!m.theme_color && icons.every(Boolean) && sizes.includes('192x192 any') && sizes.includes('512x512 any') && sizes.includes('512x512 maskable');
+    const ios = !!doc.querySelector('meta[name=apple-mobile-web-app-capable]') && !!doc.querySelector('link[rel=apple-touch-icon]');
+    return { pass: okManifest && /manifest-src 'self'/.test(csp) && ios, detail: `manifest "${m.name}", ${m.display}, icons ${sizes.join(', ')} (all load ${icons.every(Boolean)}), CSP allows it ${/manifest-src 'self'/.test(csp)}, iOS tags ${ios}` };
+  });
+  await check('PWA-2', 'Install button: appears when the browser offers an install (a simulated offer here), calls the browser\'s install prompt once when pressed, then hides again (on iPhone / iPad it stays, opening the three-step guide, which closes with Got it)', async () => {
+    let prompted = 0; const ev = new win.Event('beforeinstallprompt', { cancelable: true }); ev.prompt = () => { prompted++; }; ev.userChoice = Promise.resolve({ outcome: 'dismissed' });
+    win.dispatchEvent(ev); await sleep(100);
+    const shown = !$$('#installbtn').hidden && !$$('#installsep').hidden && /Install app/.test($$('#installbtn').textContent);
+    $$('#installbtn').click(); await sleep(200);
+    const ios = win.isIOS() && !win.isStandalone(), after = $$('#installbtn').hidden === !ios;
+    win.showIosInstall(); await sleep(200);
+    const steps = doc.querySelectorAll('#csheet .howto li').length, open = $$('#confirm').classList.contains('open'), title = /Install Filmroom/.test($$('#csheet h2').textContent);
+    $$('#cno').click(); await sleep(200); const closed = !$$('#confirm').classList.contains('open');
+    return { pass: shown && prompted === 1 && after && steps === 3 && open && title && closed, detail: `button shown on an install offer ${shown}; browser prompt called ${prompted}x; hidden again afterwards (unless iPhone/iPad) ${after}; how-to ${open ? 'opened' : 'did not open'} with ${steps} steps, titled right ${title}; closed again ${closed}` };
+  });
+  await check('PWA-3', 'The service worker keeps the film looks and now also the app shell (network first, so a new version always wins when online), and never touches other sites or the API', async () => {
+    const sw = await (await fetch(new URL('sw.js', win.location.href))).text();
+    const luts = /const isLut = /.test(sw) && /filmroom-luts-/.test(sw), shell = /filmroom-shell-/.test(sw) && /navigate/.test(sw) && /await fetch\(req\)/.test(sw) && /catch \(err\)/.test(sw);
+    const sameOriginOnly = /u\.origin !== self\.location\.origin\) return/.test(sw) && /method !== 'GET'/.test(sw);
+    return { pass: luts && shell && sameOriginOnly, detail: `looks cache ${luts}, shell cache with offline fallback ${shell}, same-origin GET only ${sameOriginOnly}` };
   });
 
   /* ===================== SMOOTH SLIDERS ===================== */
