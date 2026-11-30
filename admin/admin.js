@@ -143,7 +143,7 @@
 
   function secRevenue(d) {
     var dd = d.dodo, live = d.mode === 'live_mode';
-    if (!dd || !dd.totals) return head('Revenue and subscriptions') + notice('Dodo Payments', dd, 'The server has no Dodo key.');
+    if (!dd || !dd.totals) return head('Revenue and subscriptions') + notice('Dodo Payments', dd, (dd && dd.note) || 'The server has no Dodo key.');
     var t = dd.totals, test = live ? '' : ' (test)';
     var tiles = tile('Revenue' + test, inr(t.revenue), num(t.payments) + ' payments') + tile('All-time revenue', inr(t.revenueAll), num(t.customers) + ' customers') + tile('Average order', inr(t.avgOrder), 'per successful payment') +
       tile('Payment success', t.successRatePct == null ? '–' : t.successRatePct + '%', num(t.failed) + ' failed', t.failed ? 'down' : '') + tile('Refunds', num(t.refunds), inr(t.refunded) + ' refunded', t.refunds ? 'down' : '') + tile('Disputes', num(t.disputes), 'in this period', t.disputes ? 'down' : '') +
