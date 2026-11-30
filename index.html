@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-D798hDx3yYFZNJS3rW5dFQ37a31etDC7IRV6Bgrw0iI=' 'sha256-ZGnGrRNi+Ft+3iNj6T2Q6s615v0jIqvyGviaExxEkaQ=' 'sha256-IoU3BCA0f6q/o+rHs3ayG7dyZAZeNd53Jo9cuBo0gfk=' https://accounts.google.com/gsi/client https://www.googletagmanager.com/gtag/js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://accounts.google.com/gsi/ https://filmroom-api.siddharth-simharaju.workers.dev http://localhost:8787 https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-D798hDx3yYFZNJS3rW5dFQ37a31etDC7IRV6Bgrw0iI=' 'sha256-HW+jqELo21OvMq/36tC+dkpyLI/yGI2W/KSjXPUTp7k=' 'sha256-IoU3BCA0f6q/o+rHs3ayG7dyZAZeNd53Jo9cuBo0gfk=' https://accounts.google.com/gsi/client https://www.googletagmanager.com/gtag/js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://accounts.google.com/gsi/ https://filmroom-api.siddharth-simharaju.workers.dev http://localhost:8787 https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin">
 <!-- Clickjacking guard: the page stays hidden unless it is the top window or framed by our own origin. -->
 <style id="antiframe">html{display:none!important}</style>
 <script>(function(){var h=document.getElementById('antiframe');function show(){h.remove()}if(self===top){show();return}try{if(top.location.origin===location.origin){show();return}}catch(e){}try{top.location=self.location}catch(e){}})()</script>
 <noscript><style>html{display:block!important}body{padding:24px;font:16px system-ui;color:#fff;background:#05052b}</style></noscript>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Filmroom</title>
 <meta name="description" content="Give your photos the look of real film. Pick a classic film roll (Fujifilm, Kodak, Ilford and more), add grain, crop and straighten. It all runs in your browser, so your photos never leave your device.">
 <meta name="theme-color" content="#06061c">
@@ -100,6 +100,8 @@
   body.has .ph { display:none; }
   canvas { max-width:100%; max-height:100%; display:none; }
   body.has canvas { display:block; }
+  html, body { touch-action:pan-x pan-y; }                                                    /* the page never pinch-zooms (the photo does, see photoZoom) */
+  body.has #cv { touch-action:none; will-change:transform; }                                   /* the photo handles its own pinch and drag */
   .replace { position:absolute; top:16px; right:16px; display:none; background:rgba(255,255,255,.14); backdrop-filter:blur(12px); color:#fff; border:0;
     padding:9px 16px; border-radius:13px; font-size:13px; font-weight:600; cursor:pointer; }
   .replace:hover { background:rgba(255,255,255,.22); } body.has .replace { display:block; }
@@ -996,7 +998,7 @@ async function render() {
   }
   if (fastPreview) reg.scale = Math.min(reg.scale, PREVIEW_PX / Math.max(reg.w, reg.h));          // dragging a slider: draw a lighter preview
   const cw = Math.max(1, Math.round(reg.w * reg.scale)), ch = Math.max(1, Math.round(reg.h * reg.scale));
-  if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+  if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; resetPhotoZoom(); }
   if (t) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); }
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, imgTex);
   const edited = !before;                             // 'Before' skips the look, adjustments and grain but keeps the crop
@@ -1182,6 +1184,7 @@ $('auto').onclick = () => {
 
 function enterCrop() {
   if (!hasImage) return;
+  resetPhotoZoom();
   setBefore(false, true);
   snapshot = { geo:{ angle:geo.angle, crop:geo.crop && { ...geo.crop } }, chipKey, flip, autoFit };
   if (!geo.crop) geo.crop = { cx:0, cy:0, w:src.w, h:src.h };
@@ -1334,6 +1337,7 @@ async function clampBitmap(bmp) {
 }
 async function getBitmap(p) { return clampBitmap(await createImageBitmap(p.blob, BMPOPT)); }
 async function activate(i, o = {}) {
+  resetPhotoZoom();
   const p = photos[i]; if (!p || (busy && !o.batch)) return;
   if (editing) await exitCrop(true);
   setBefore(false, true);
@@ -2029,6 +2033,62 @@ $('acctbtn').onclick = () => { if (user) openAccount(); else { renderSignIn(); o
 refreshPlanUI();
 restoreSession().then(() => { refreshPlanUI(); handleCheckoutReturn(); linkAnalytics(); });
 idle(prefetchLuts, 3000);                                                   // after the page is up: fetch every look in the background
+// ---------- Zoom: never the page, only the PHOTO ----------
+// Safari ignores user-scalable=no for the page, so its pinch gestures are cancelled too. Pinch on the photo zooms the picture (1x = the fitted size, which is also the
+// furthest you can zoom out, up to 8x in); one finger drags it while zoomed; double-tap zooms in or back out. It is a view only: exports are never affected.
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive:false }));
+var pz = { s:1, x:0, y:0, pts:new Map(), g:null, tap:null };                     // x, y: where the photo sits, in screen px from its centred position
+var PZ_MAX = 8;
+function pzClamp() {
+  const z = pageZoom(), dr = drop.getBoundingClientRect(), cw = cv.offsetWidth * z, ch = cv.offsetHeight * z;
+  pz.s = Math.min(PZ_MAX, Math.max(1, pz.s));
+  const mx = Math.max(0, (cw * pz.s - dr.width) / 2), my = Math.max(0, (ch * pz.s - dr.height) / 2);
+  pz.x = Math.min(mx, Math.max(-mx, pz.x)); pz.y = Math.min(my, Math.max(-my, pz.y));
+}
+function pzApply() {
+  pzClamp(); const z = pageZoom();
+  cv.style.transform = pz.s === 1 && !pz.x && !pz.y ? '' : `translate(${pz.x / z}px, ${pz.y / z}px) scale(${pz.s})`;
+}
+function resetPhotoZoom() { pz.s = 1; pz.x = 0; pz.y = 0; pz.pts.clear(); pz.g = null; cv.style.transform = ''; }
+function pzCentre() { const rc = cv.getBoundingClientRect(); return { x:rc.left + rc.width / 2 - pz.x, y:rc.top + rc.height / 2 - pz.y }; }   // where the photo's centre is with no zoom or drag
+function pzStart() {
+  const a = [...pz.pts.values()], c = pzCentre();
+  const m = a.length > 1 ? { x:(a[0].x + a[1].x) / 2, y:(a[0].y + a[1].y) / 2 } : a[0];
+  pz.g = { s:pz.s, x:pz.x, y:pz.y, m, d:a.length > 1 ? Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) : 0, n:a.length, c,
+           px:(m.x - c.x - pz.x) / pz.s, py:(m.y - c.y - pz.y) / pz.s };         // the photo point under the fingers, which stays under them
+}
+cv.addEventListener('pointerdown', e => {
+  if (editing || !hasImage) return;
+  pz.pts.set(e.pointerId, { x:e.clientX, y:e.clientY, x0:e.clientX, y0:e.clientY, t:Date.now() }); pzStart();
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+});
+cv.addEventListener('pointermove', e => {
+  const p = pz.pts.get(e.pointerId); if (!p || !pz.g) return;
+  p.x = e.clientX; p.y = e.clientY; const a = [...pz.pts.values()], g = pz.g;
+  if (a.length > 1) {                                                            // two fingers: zoom around the point between them, and follow them
+    const m = { x:(a[0].x + a[1].x) / 2, y:(a[0].y + a[1].y) / 2 }, d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+    pz.s = Math.min(PZ_MAX, Math.max(1, g.s * (g.d ? d / g.d : 1)));
+    pz.x = m.x - g.c.x - g.px * pz.s; pz.y = m.y - g.c.y - g.py * pz.s;
+  } else if (pz.s > 1) { pz.x = g.x + (a[0].x - g.m.x); pz.y = g.y + (a[0].y - g.m.y); }      // one finger: drag the zoomed photo
+  else return;
+  pzApply();
+});
+function pzEnd(e) {
+  const p = pz.pts.get(e.pointerId); if (!p) return;
+  pz.pts.delete(e.pointerId);
+  const moved = Math.hypot(e.clientX - p.x0, e.clientY - p.y0), wasSingle = pz.g && pz.g.n === 1, now = Date.now();
+  if (e.type === 'pointerup' && wasSingle && moved < 12 && now - p.t < 300) {          // a tap; two close together = double-tap
+    if (pz.tap && now - pz.tap.t < 320 && Math.hypot(e.clientX - pz.tap.x, e.clientY - pz.tap.y) < 40) {
+      pz.tap = null;
+      if (pz.s > 1) { pz.s = 1; pz.x = 0; pz.y = 0; }
+      else { const c = pzCentre(), k = 2.5; pz.s = k; pz.x = (e.clientX - c.x) * (1 - k); pz.y = (e.clientY - c.y) * (1 - k); }
+      pzApply();
+    } else pz.tap = { t:now, x:e.clientX, y:e.clientY };
+  }
+  if (pz.pts.size) pzStart(); else pz.g = null;                                  // one finger left after a pinch: carry on dragging from here
+}
+cv.addEventListener('pointerup', pzEnd); cv.addEventListener('pointercancel', pzEnd);
+addEventListener('resize', () => { if (pz.s !== 1) { resetPhotoZoom(); } });
 // ---------- Install as an app (PWA): optional. The website works exactly the same without it ----------
 // Chrome / Edge / Android offer a one-tap install (beforeinstallprompt); iPhone and iPad have no such prompt, so we show the three taps it takes.
 let installEvt = null;

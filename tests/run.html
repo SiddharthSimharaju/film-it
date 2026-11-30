@@ -349,6 +349,23 @@ const hash = async (algo, buf) => btoa(String.fromCharCode(...new Uint8Array(awa
     return { pass: same && film[1] >= 330 && fb <= 215, detail: `photo area (top, height) and bottom area height: Film ${film} / ${fb}px; across ${seen.length} switches and resizes the most it ever differed was ${Math.max(...seen.map(([b, h]) => Math.abs(b[1] - film[1]) + Math.abs(h - fb)))}px` };
   });
 
+  await check('MOB-21', 'Phone: the page itself cannot be pinch-zoomed (viewport tag), but pinching ON the photo zooms the picture: up to 8x in, never smaller than the fitted size, one finger drags it without leaving gaps, double-tap zooms in and out, and the photo box never changes size', async () => {
+    const meta = doc.querySelector('meta[name=viewport]').content, noPageZoom = /maximum-scale=1/.test(meta) && /user-scalable=no/.test(meta);
+    const cvE = $$('#cv'), ev = (type, id, x, y) => cvE.dispatchEvent(new win.PointerEvent(type, { pointerId: id, clientX: x, clientY: y, pointerType: 'touch', bubbles: true, cancelable: true, isPrimary: id === 1 }));
+    const scaleOf = () => { const m = /scale\(([\d.]+)\)/.exec(cvE.style.transform); return m ? +m[1] : 1; };
+    const box0 = R('#drop'), r = cvE.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    ev('pointerdown', 1, cx - 50, cy); ev('pointerdown', 2, cx + 50, cy); ev('pointermove', 1, cx - 100, cy); ev('pointermove', 2, cx + 100, cy); const inZ = scaleOf();
+    ev('pointermove', 1, cx - 5, cy); ev('pointermove', 2, cx + 5, cy); const pastOut = scaleOf();
+    ev('pointermove', 1, cx - 600, cy); ev('pointermove', 2, cx + 600, cy); const maxZ = scaleOf(); ev('pointerup', 1, cx - 600, cy); ev('pointerup', 2, cx + 600, cy); await sleep(80);
+    ev('pointerdown', 3, cx, cy); ev('pointermove', 3, cx + 5000, cy + 5000); ev('pointerup', 3, cx + 5000, cy + 5000);
+    const a = cvE.getBoundingClientRect(), d = R('#drop'), noGap = a.left <= d.left + 2 && a.top <= d.top + 2 && a.right >= d.right - 2 && a.bottom >= d.bottom - 2;
+    ev('pointerdown', 4, cx - 200, cy); ev('pointerdown', 5, cx + 200, cy); ev('pointermove', 4, cx - 1, cy); ev('pointermove', 5, cx + 1, cy); ev('pointerup', 4, cx, cy); ev('pointerup', 5, cx, cy); await sleep(60); const fit = scaleOf();
+    const tap = async () => { ev('pointerdown', 6, cx, cy); ev('pointerup', 6, cx, cy); await sleep(80); };
+    await tap(); await tap(); const dbl = scaleOf(); await tap(); await tap(); const dblOut = scaleOf();
+    const box1 = R('#drop'), same = Math.abs(box1.width - box0.width) < 1 && Math.abs(box1.height - box0.height) < 1;
+    return { pass: noPageZoom && inZ > 1.8 && inZ < 2.2 && pastOut === 1 && maxZ === 8 && noGap && fit === 1 && dbl === 2.5 && dblOut === 1 && same, detail: `page zoom blocked ${noPageZoom}; pinch out ${inZ}x; pinch in past fitted size stops at ${pastOut}x; far pinch out stops at ${maxZ}x; dragging leaves no gap ${noGap}; back to fit ${fit}x; double-tap ${dbl}x then ${dblOut}x; photo box unchanged ${same}` };
+  });
+
   await check('MOB-12', 'Phone: the slider bar is drawn on the track itself as a slim bar with rounded ends (Chrome and Firefox), not painted on the tall touch box, whose ends would be square; the touch box itself has no background', async () => {
     // browsers do not report slider-track styles through getComputedStyle, so read the CSS rules that apply at this width
     const rules = []; const walk = list => { for (const r of list) { if (r.cssRules && r.media) { if (win.matchMedia(r.media.mediaText).matches) walk(r.cssRules); } else if (r.selectorText) rules.push(r); } };
