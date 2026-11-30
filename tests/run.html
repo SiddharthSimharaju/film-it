@@ -336,14 +336,17 @@ const hash = async (algo, buf) => btoa(String.fromCharCode(...new Uint8Array(awa
     $$('#cropbtn').click(); await sleep(800); const cropH = R('#croppanel').height; const ang = R('#ang').height >= 30 && cropH < 210; $$('#adjtab').click(); await sleep(400);
     return { pass: film && adj && ang, detail: `film ${film} (sliders ${Math.round(a.height)}px, panel ${Math.round(filmH)}px), adjustments ${adj} (panel ${Math.round(adjH)}px), crop ${ang} (panel ${Math.round(cropH)}px)` };
   });
-  await check('MOB-20', 'Phone: the photo box never changes size or position when you switch between Film, Adjustments and Crop (the panels underneath fill the same space)', async () => {
+  await check('MOB-20', 'Phone: the photo box never changes size or position, however often you switch between Film, Adjustments and Crop or the window is resized, and the bottom area keeps one fixed height (it must never grow)', async () => {
     const box = () => { const b = R('.stage'); return [Math.round(b.top), Math.round(b.height)]; };
-    $$('#adjtab').click(); await sleep(600); const film = box(), cv = R('#cv');
-    $$('#adjstab').click(); await sleep(700); const adj = box();
-    $$('#cropbtn').click(); await sleep(900); const crop = box();
-    $$('#adjtab').click(); await sleep(600); const back = box();
-    const same = [adj, crop, back].every(b => Math.abs(b[0] - film[0]) <= 1 && Math.abs(b[1] - film[1]) <= 1);
-    return { pass: same && film[1] >= 330, detail: `photo area (top, height): Film ${film}, Adjustments ${adj}, Crop ${crop}, back to Film ${back}` };
+    const bottom = () => { const d = $$('.dock').getBoundingClientRect(), sh = shown('.shelf') ? R('.shelf').height : 0; return Math.round(d.height + sh); };
+    $$('#adjtab').click(); await sleep(600); const film = box(), fb = bottom(), seen = [[film, fb]];
+    for (let i = 0; i < 3; i++) {
+      $$('#adjstab').click(); await sleep(500); seen.push([box(), bottom()]);
+      $$('#cropbtn').click(); await sleep(800); seen.push([box(), bottom()]);
+      $$('#adjtab').click(); await sleep(500); win.dispatchEvent(new win.Event('resize')); await sleep(200); seen.push([box(), bottom()]);
+    }
+    const same = seen.every(([b, h]) => Math.abs(b[0] - film[0]) <= 1 && Math.abs(b[1] - film[1]) <= 1 && Math.abs(h - fb) <= 2);
+    return { pass: same && film[1] >= 330 && fb <= 215, detail: `photo area (top, height) and bottom area height: Film ${film} / ${fb}px; across ${seen.length} switches and resizes the most it ever differed was ${Math.max(...seen.map(([b, h]) => Math.abs(b[1] - film[1]) + Math.abs(h - fb)))}px` };
   });
 
   await check('MOB-12', 'Phone: the slider bar is drawn on the track itself as a slim bar with rounded ends (Chrome and Firefox), not painted on the tall touch box, whose ends would be square; the touch box itself has no background', async () => {

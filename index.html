@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-D798hDx3yYFZNJS3rW5dFQ37a31etDC7IRV6Bgrw0iI=' 'sha256-tzAvTnDEwFqRf6Zbkr7VGYqbs0Akr/MXLQ+EoD8X42w=' 'sha256-IoU3BCA0f6q/o+rHs3ayG7dyZAZeNd53Jo9cuBo0gfk=' https://accounts.google.com/gsi/client https://www.googletagmanager.com/gtag/js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://accounts.google.com/gsi/ https://filmroom-api.siddharth-simharaju.workers.dev http://localhost:8787 https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-D798hDx3yYFZNJS3rW5dFQ37a31etDC7IRV6Bgrw0iI=' 'sha256-ZGnGrRNi+Ft+3iNj6T2Q6s615v0jIqvyGviaExxEkaQ=' 'sha256-IoU3BCA0f6q/o+rHs3ayG7dyZAZeNd53Jo9cuBo0gfk=' https://accounts.google.com/gsi/client https://www.googletagmanager.com/gtag/js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://accounts.google.com/gsi/ https://filmroom-api.siddharth-simharaju.workers.dev http://localhost:8787 https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin">
 <!-- Clickjacking guard: the page stays hidden unless it is the top window or framed by our own origin. -->
 <style id="antiframe">html{display:none!important}</style>
@@ -410,10 +410,14 @@
     body:not(.has) .dock { min-height:46px; }                          /* keeps room for the Terms / Privacy bar before a photo is open */
     #controls { display:none; } body.has #controls:not(.hide) { display:grid; }      /* Filter and Grain sit right above the films whenever a photo is open, so you can flip between looks and tune them without any extra taps */
     body[data-tab="crop"] .shelf, body[data-tab="adjust"] .shelf { display:none; }       /* (the shelf is only shown on the Film tab) ... */
-    /* ... but the photo box must NOT change size when you switch tabs. The Film tab's sliders + shelf set the height of the bottom area (JS keeps --bottomh up to date),
-       and the Crop and Adjustments panels fill that same height, spacing their rows out evenly to use it */
-    body.has[data-tab="crop"] .dock, body.has[data-tab="adjust"] .dock { min-height:var(--bottomh, 0px); }
-    body.has[data-tab="film"] .dock { min-height:var(--dockfilm, 0px); }                               /* the sliders card takes whatever the shelf leaves of the shared height */
+    /* ... but the photo box must NOT change size when you switch tabs. The whole bottom area has ONE fixed height (--bt, a little taller than the tallest tab, Film = sliders card + shelf),
+       so nothing is measured in JS: the Film tab splits it into the sliders card (--bt minus the shelf) and the shelf (--shelfh); Crop and Adjustments fill all of it. Extra room is shared out evenly between their rows.
+       Everything on the home-bar side adds the iPhone safe area on top, as the panels already did. */
+    :root { --bt:204px; --shelfh:106px; }
+    body.has[data-tab="film"] .dock { min-height:calc(var(--bt) - var(--shelfh)); }
+    body.has[data-tab="film"] #controls { margin-bottom:12px; }                                   /* (the shelf under it already clears the home bar) */
+    body.has[data-tab="film"] .shelf { height:calc(var(--shelfh) + env(safe-area-inset-bottom, 0px)); box-sizing:border-box; overflow:hidden; }
+    body.has[data-tab="crop"] .dock, body.has[data-tab="adjust"] .dock { min-height:calc(var(--bt) + env(safe-area-inset-bottom, 0px)); }
     body.has[data-tab="crop"] .croppanel.on, body.has[data-tab="adjust"] .adjpanel.on, body.has[data-tab="film"] #controls { align-content:space-evenly; }
     /* the Film, Adjustments and Crop panels all stretch to the full width (the dock already has the side padding) and never touch the screen edge or the iPhone home bar */
     .dock > .card:not(.legalbar) { width:100%; padding:12px 14px 8px; border-radius:18px; margin-bottom:calc(12px + env(safe-area-inset-bottom, 0px)); }
@@ -1211,26 +1215,8 @@ function applyTab() {
   $('adjpanel').classList.toggle('on', tab === 'adjust');
   $('adjtab').classList.toggle('on', tab === 'film'); cropbtn.classList.toggle('on', tab === 'crop'); $('adjstab').classList.toggle('on', tab === 'adjust');
   syncA11y();
-  requestAnimationFrame(syncBottom);
   requestAnimationFrame(() => { if (editing) layout(); });  // the stage can change size with the tab (phone: the shelf hides), so re-measure the crop frame against the photo
 }
-// Phone: the photo box keeps one size on every tab. The Film tab (sliders + shelf) is the tallest, so its height is the height of the whole bottom area.
-function syncBottom() {
-  if (!document.body.classList.contains('has') || tab !== 'film' || !matchMedia('(max-width:640px)').matches) return;
-  const root = document.documentElement, dock = $('controls').parentElement, shelf = document.querySelector('.shelf');
-  root.style.setProperty('--dockfilm', '0px');                                               // measure each tab at its natural height (offsetHeight is in CSS px; getBoundingClientRect is scaled by the page's 90% zoom)
-  const film = dock.offsetHeight + shelf.offsetHeight;
-  const natural = panel => {                                                                 // a hidden panel, laid out off-screen at the dock's width
-    const keep = panel.getAttribute('style'), on = panel.classList.contains('on'); panel.classList.add('on');
-    panel.style.cssText = 'position:absolute;visibility:hidden;left:' + getComputedStyle(dock).paddingLeft + ';right:' + getComputedStyle(dock).paddingRight + ';width:auto';
-    const h = panel.offsetHeight + parseFloat(getComputedStyle(panel).marginBottom || 0);
-    if (keep === null) panel.removeAttribute('style'); else panel.setAttribute('style', keep); if (!on) panel.classList.remove('on'); return h;
-  };
-  const total = Math.ceil(Math.max(film, natural($('adjpanel')), natural($('croppanel'))));
-  if (total > 60) { root.style.setProperty('--bottomh', total + 'px'); root.style.setProperty('--dockfilm', (total - shelf.offsetHeight) + 'px'); }
-}
-addEventListener('resize', () => requestAnimationFrame(syncBottom));
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(syncBottom));
 cropbtn.onclick = () => { if (!editing) enterCrop(); tab = 'crop'; applyTab(); };
 $('adjtab').onclick = async () => { if (editing) await exitCrop(true); tab = 'film'; applyTab(); };
 $('adjstab').onclick = async () => { if (editing) await exitCrop(true); tab = 'adjust'; applyTab(); };
@@ -1361,7 +1347,7 @@ async function activate(i, o = {}) {
   cur = i; origKey = p.origKey; origLabel = p.origLabel; fileName = p.fileName; $('fname').textContent = $('docname').textContent = fileName;
   applyState(p.state);
   hasImage = true; drop.classList.add('has'); dl.disabled = false; $('dlcaret').disabled = false; cropbtn.disabled = false; $('adjtab').disabled = false; $('adjstab').disabled = false;
-  document.body.classList.add('has'); controls.classList.remove('off'); requestAnimationFrame(() => requestAnimationFrame(syncBottom));
+  document.body.classList.add('has'); controls.classList.remove('off');
   applyTab(); renderPhotos();
   await render();
   warmLuts();
