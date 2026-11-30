@@ -8,10 +8,9 @@
   var DOCS = 'https://github.com/SiddharthSimharaju/film-it/blob/main/docs/ADMIN.md#connect-google-analytics';
   var TKEY = 'filmroom_admin_token';
   var $ = function (id) { return document.getElementById(id); };
-  var mode = '', token = null, people = [], sortKey = 'joined', sortDir = -1, last = null, reg = {}, loading = false;
+  var token = null, people = [], sortKey = 'joined', sortDir = -1, last = null, reg = {}, loading = false;
 
-  try { token = localStorage.getItem(TKEY); mode = localStorage.getItem('filmroom_admin_mode') || ''; } catch (e) { /* private mode */ }
-  if (mode !== 'test_mode' && mode !== 'live_mode') mode = '';
+  try { token = localStorage.getItem(TKEY); } catch (e) { /* private mode */ }
   var store = function (t) { token = t; try { if (t) localStorage.setItem(TKEY, t); else localStorage.removeItem(TKEY); } catch (e) { /* ignore */ } };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -213,8 +212,8 @@
   function render(d) {
     last = d; reg = {};
     var live = d.mode === 'live_mode';
-    mode = d.mode; setSeg(d.mode);
-    var b2 = $('banner2'); if (d.mode !== d.siteMode) { b2.hidden = false; b2.textContent = live ? 'Showing LIVE data, but the site is still running in test mode, so there is no live data yet. It fills in after you go live (node scripts/go-live.mjs).' : 'Showing TEST data from before go-live. New purchases are live now.'; } else b2.hidden = true;
+    $('mode').textContent = live ? 'Live' : 'Test mode'; $('mode').className = 'pill ' + (live ? 'live' : 'test'); $('mode').title = live ? 'Real payments' : 'Dodo test mode: payments are test payments';
+    if (d.needsMigration && !migrating) migrate();
     $('who').textContent = d.signedInAs || ''; $('updated').textContent = 'Updated ' + new Date(d.generatedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
     $('chips').innerHTML = d.sources.map(function (s) { return '<span class="chip" title="' + esc(s.name + ': ' + s.note) + '"><span class="dot2 ' + s.status + '"></span><span class="cl">' + esc(s.name.replace('Filmroom ', '').replace(' Payments', '').replace('Google ', '')) + '</span></span>'; }).join('');
     var gaBad = !(d.ga && d.ga.series), b = $('banner');
@@ -246,14 +245,20 @@
   function load() {
     if (loading) return Promise.resolve(); loading = true;
     $('refresh').disabled = true; $('refresh').textContent = 'Syncing…';
-    var q = mode ? '&mode=' + mode : '';
-    return Promise.all([api('/admin/overview?days=' + $('days').value + q), api('/admin/users?' + q.slice(1))]).then(function (r) { render(r[0]); people = r[1].users; drawPeople(); })
+    return Promise.all([api('/admin/overview?days=' + $('days').value), api('/admin/users')]).then(function (r) { render(r[0]); people = r[1].users; drawPeople(); })
       .catch(function (e) { if (e.status !== 401) { var b = $('banner'); b.hidden = false; b.className = 'banner bad'; b.textContent = 'Could not load the numbers: ' + e.message; } })
       .then(function () { loading = false; $('refresh').disabled = false; $('refresh').textContent = 'Refresh'; });
   }
+  // Right after go-live: bring everyone who signed up during testing over to live (their emails, names and join dates; not their test plans or payments).
+  var migrating = false;
+  function migrate(cursor) {
+    migrating = true;
+    return api('/admin/migrate-test', { method: 'POST', json: { cursor: cursor || undefined } }).then(function (r) { if (!r.done) return migrate(r.cursor); migrating = false; setTimeout(load, 65000); })
+      .catch(function () { migrating = false; });
+  }
   // Accounts that signed in before the registry existed are found through their session index. The list can lag by up to a minute, so reload once after.
   function backfill(cursor, checked) {
-    return api('/admin/backfill' + (mode ? '?mode=' + mode : ''), { method: 'POST', json: { cursor: cursor || undefined } }).then(function (r) { checked += r.added; return r.done ? checked : backfill(r.cursor, checked); });
+    return api('/admin/backfill', { method: 'POST', json: { cursor: cursor || undefined } }).then(function (r) { checked += r.added; return r.done ? checked : backfill(r.cursor, checked); });
   }
   function sync(manual) {
     $('bfmsg').textContent = 'Checking…';
@@ -267,8 +272,6 @@
   var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (last && !$('app').hidden) render(last); }, 150); });
   setInterval(function () { if (token && !document.hidden && !$('app').hidden) load(); }, 300000);               // stays current while the tab is open
 
-  function setSeg(m) { Array.prototype.forEach.call(document.querySelectorAll('#modesw button'), function (b) { var on = b.getAttribute('data-m') === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
-  Array.prototype.forEach.call(document.querySelectorAll('#modesw button'), function (b) { b.onclick = function () { mode = b.getAttribute('data-m'); try { localStorage.setItem('filmroom_admin_mode', mode); } catch (e) { /* ignore */ } setSeg(mode); load(); }; });
   $('days').onchange = load; $('refresh').onclick = load; $('q').oninput = drawPeople; $('csv').onclick = downloadCsv;
   $('signout').onclick = function () { api('/admin/signout', { method: 'POST' }).catch(function () {}).then(function () { store(null); if (window.google && google.accounts) google.accounts.id.disableAutoSelect(); showLogin(''); }); };
   $('backfill').onclick = function () { sync(true); };

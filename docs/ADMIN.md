@@ -13,14 +13,13 @@ What it shows, in six sections (the bar at the top jumps between them):
 - **Acquisition:** visitors per day, daily/weekly/monthly active people, new against returning, channels, sources, countries, devices.
 - **People:** everyone who signed up (email, name, signed up, last seen, plan, paid), searchable, sortable, with **Download CSV**.
 
-## Test and Live switch
+## Test and live
 
-The **Test | Live** switch in the header chooses which data you see. Accounts, sign-ups and the people list are kept apart by mode, and Dodo is asked with that mode's key. Your choice is remembered in the browser. The dashboard opens in the mode the site is running in.
+The dashboard shows the mode the site runs in (a small pill in the header says **Live**, or **Test mode** before go-live). There is no switch: after you run `go-live.mjs` it is live data only.
 
-- The site's own mode always works with no setup (it uses the Worker's main Dodo key).
-- Live while the site is still in test mode: there is no live data yet, so everything is empty until you go live. To make the Dodo live side connect early, store the live key once: `cd server && node scripts/dashboard-key.mjs live` (hidden prompt, goes straight to Cloudflare, read-only use).
-- After you run `go-live.mjs`, the main key becomes the live key. To keep the old test data visible, store the test key once: `node scripts/dashboard-key.mjs test`.
-- Google Analytics is not split by test and live (it counts website visits), so it looks the same in both views.
+**Your sign-ups carry over.** People who signed up while payments were in test mode are the same people, so at go-live their account (email, name, join date) is brought into live. Their test plan and test payments are not (a test card must never grant a live plan), so they start on Free and sign in once more. This happens by itself: the first time you open the dashboard after going live it moves them over (one short step in the background; new names can take a minute to show), and each person's account is also carried over the moment they sign in. Checked by `server/test/e2e-live-migration.mjs`.
+
+Google Analytics is not split by test and live (it counts website visits), so it is the same before and after.
 
 ## Everything is read live on every refresh
 

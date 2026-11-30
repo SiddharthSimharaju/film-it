@@ -28,7 +28,7 @@ const before = await health();
 if (!before) die('the API is not reachable. Check your internet connection.');
 if (before.mode === 'live_mode') die('the API is already in live mode.');
 console.log('This makes filmroom.in take REAL money. Test purchases stop working.');
-console.log('Existing test accounts and subscriptions stay in test mode and are not carried over.\n');
+console.log('Everyone who signed up carries over (email, name, join date) and signs in once more. Their TEST plan and TEST payments do not: they start on Free.\n');
 if ((await ask('Type  live  to continue: ')) !== 'live') die('cancelled.');
 
 // 1. live API key -> live products
@@ -69,5 +69,5 @@ if (dep.status !== 0) { fs.writeFileSync(cfgPath, original); die('deploy failed;
 await new Promise(r => setTimeout(r, 3000));
 const after = await health();
 console.log(`\nAPI health: ${JSON.stringify(after)}`);
-if (after && after.mode === 'live_mode') console.log('\nLIVE. Next: buy the cheapest plan yourself with a real card on https://filmroom.in, check the plan appears and the invoice downloads, then refund it in the Dodo dashboard.');
+if (after && after.mode === 'live_mode') console.log('\nLIVE. Next: open https://filmroom.in/admin/ once (it carries the existing sign-ups over to live), then buy the cheapest plan yourself with a real card on https://filmroom.in, check the plan appears and the invoice downloads, then refund it in the Dodo dashboard.');
 else console.log('\nThe API did not report live_mode. Do not announce anything yet; tell Claude what you see.');

@@ -54,7 +54,9 @@ The browser suite (`../tests/run.html`) uses the same processes; see the top-lev
 
 ## Test mode → live mode
 
-Everything that differs between modes is configuration, and **test and live are separate worlds**: products, API keys, webhooks, customers, and also Filmroom's own accounts and sessions (the Worker keeps them apart, so a test-card purchase can never grant Pro on the live site, and everyone signs in again when it goes live).
+**Sign-ups carry over.** Everyone who signed up during testing keeps their account (email, name, join date) in live; only their test plan and payments are left behind, so they start on Free and sign in once more. The owner dashboard moves them over automatically the first time it is opened after go-live (and each person's account is carried over when they sign in).
+
+Everything that differs between modes is configuration, and **test and live are separate worlds**: products, API keys, webhooks, customers, and also Filmroom's own plans, payments and sessions (the Worker keeps them apart, so a test-card purchase can never grant Pro on the live site, and everyone signs in again when it goes live).
 
 1. **In Dodo (live dashboard), only you can do this:** business verification (KYC) approved, payout details set, an **API key** created (Developer → API Keys, with the Test/Live switch on *Live*). Invoice details (legal name, address, support email) are set here too.
 2. **Run the script in a normal terminal** (not through a chat):

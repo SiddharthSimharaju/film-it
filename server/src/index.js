@@ -83,6 +83,18 @@ async function listUsers(env, mode) {
   return out;
 }
 
+// Going live: everyone who signed up while payments were in test mode is the same person. Their account (email, name, join date) carries over; their TEST plan and TEST payments
+// do not (a test card must never grant a live plan), so they start on Free and sign in once more. Runs for one account on its first sign-in, and for everyone from the dashboard.
+async function seedFromTest(env, sub, meta) {
+  if (env.DODO_ENV !== 'live_mode') return false;
+  const acct = accountFor(env)(sub); if ((await acct.raw()).profile) return false;                 // already has a live account
+  if (!meta) meta = (await env.KV.getWithMetadata(`usr:${sub}`)).metadata;                           // the test-mode registry entry
+  if (!meta || !meta.e) return false;
+  await acct.upsertProfile({ name: meta.n || meta.e, email: meta.e, picture: '' }, meta.j || Date.now());
+  await env.KV.put(userKey(env, sub), '1', { metadata: { e: meta.e, n: meta.n || '', j: meta.j || Date.now(), l: meta.l || meta.j || Date.now(), p: 'free', s: 'none', v: 0 } });
+  return true;
+}
+
 const dodoErr = e => e instanceof dodo.DodoError ? fail(502, 'payment_provider', 'The payment provider could not complete that. Please try again.') : fail(500, 'server', 'Something went wrong. Please try again.');
 
 // ---------- routes ----------
@@ -95,6 +107,7 @@ const routes = {
     const u = await verifyGoogleToken(credential, { aud: env.GOOGLE_CLIENT_ID, keys: await googleKeys() });
     if (!u) return fail(401, 'bad_token', 'Could not verify that Google sign-in.');
     const acct = accountFor(env)(u.sub);
+    await seedFromTest(env, u.sub);
     await acct.upsertProfile({ name: u.name, email: u.email, picture: u.picture });
     const account = await refreshUser(env, u.sub, true);
     return json({ token: await startSession(env, u.sub), account });
@@ -268,7 +281,7 @@ async function adminRoute(req, env, url) {
   if (key === 'POST /admin/signout') { await env.KV.delete(`adm:${adm.hash}`); return json({ ok: true }); }
   if (key === 'GET /admin/overview') {
     const days = Math.min(365, Math.max(7, parseInt(url.searchParams.get('days'), 10) || 30)), now = Date.now(), mode = pickMode(url, env), siteMode = env.DODO_ENV === 'live_mode' ? 'live_mode' : 'test_mode';
-    const denv = dodoEnvFor(env, mode);
+    const denv = dodoEnvFor(env, mode), needsMigration = env.DODO_ENV === 'live_mode' && !(await env.KV.get('live:migrated'));
     const timed = async fn => { const t0 = Date.now(); const value = await fn(); return { value, ms: Date.now() - t0 }; };
     const [u, g, d] = await Promise.all([timed(() => listUsers(env, mode)), timed(() => gaOverview(env, days)), timed(() => dodoOverview(denv, days, now))]);
     const summary = summarize(u.value, now, days), ga = g.value, dodo = d.value;
@@ -279,11 +292,19 @@ async function adminRoute(req, env, url) {
       src('dodo', 'Dodo Payments', dodo, d.ms, dodo.counts ? `${dodo.counts.payments} payments, ${dodo.counts.subscriptions} subscriptions${dodo.truncated ? ' (first pages only)' : ''}` : ''),
       src('ga', 'Google Analytics', ga, g.ms, 'visitors and in-app events'),
     ];
-    return json({ mode, siteMode, days, generatedAt: now, signedInAs: adm.email, ...summary, ga, dodo, sources, funnels: buildFunnels({ ga, dodo, summary }), adoption: adoption(ga) });
+    return json({ mode, siteMode, needsMigration, days, generatedAt: now, signedInAs: adm.email, ...summary, ga, dodo, sources, funnels: buildFunnels({ ga, dodo, summary }), adoption: adoption(ga) });
   }
   if (key === 'GET /admin/users') {
     const mode = pickMode(url, env), users = (await listUsers(env, mode)).map(u => userRow(u.id, u)).sort((a, b) => (b.joined || 0) - (a.joined || 0));
     return json({ mode, users });
+  }
+  // After go-live: bring every test-mode sign-up over (see seedFromTest). Call again with `cursor` until `done`.
+  if (key === 'POST /admin/migrate-test') {
+    if (env.DODO_ENV !== 'live_mode') return json({ moved: 0, done: true, cursor: null });
+    const { cursor } = await readJson(req), l = await env.KV.list({ prefix: 'usr:', cursor: typeof cursor === 'string' ? cursor : undefined, limit: 15 });
+    let moved = 0; for (const k of l.keys) { try { if (k.metadata && await seedFromTest(env, k.name.slice(4), k.metadata)) moved++; } catch (e) { console.error('migrate', e.message); } }
+    if (l.list_complete) await env.KV.put('live:migrated', String(Date.now()));
+    return json({ moved, done: l.list_complete, cursor: l.list_complete ? null : l.cursor });
   }
   // Adds accounts that signed in before the registry existed (found through their session index). Call again with `cursor` until `done`.
   if (key === 'POST /admin/backfill') {
