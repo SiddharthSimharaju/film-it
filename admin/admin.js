@@ -121,7 +121,7 @@
     var cards = card('New sign-ups per day', holder('c1')) + card('Total users', holder('c2'));
     if (ga && ga.series) { reg.c3 = function (w) { return chart(ga.series, [{ key: 'visitors', color: '#f5b04c', label: 'Visitors' }, { key: 'uploaders', color: '#7c88ff', label: 'Added a photo' }, { key: 'downloaders', color: '#4fd1a5', label: 'Saved a photo' }], { w: w }); }; cards += card('Visitors and people using it', holder('c3')); }
     cards += card('Plans', bars([{ label: 'Free', value: p.free }, { label: 'Pro Monthly', value: p.monthly }, { label: 'Pro Yearly', value: p.yearly }, { label: 'Lifetime', value: p.lifetime }].map(function (r) { r.note = total ? Math.round((r.value / total) * 100) + '%' : ''; return r; }), { base: total || 1 }));
-    return head('Overview', 'last ' + d.days + ' days') + '<div class="tiles">' + tiles + '</div><div class="grid">' + cards + '</div>' + (ga && ga.series ? '' : notice('Google Analytics', ga, 'Visitors, what people do in the app and where they come from will appear here. ' + gaOff));
+    return head('Overview', 'last ' + d.days + ' days') + '<div class="tiles">' + tiles + '</div><div class="grid">' + cards + '</div>';
   }
 
   function funnelCard(f) {
@@ -137,7 +137,6 @@
     var out = head('Funnels', 'how people move from visiting to paying') + '<div class="grid g2">' + d.funnels.map(funnelCard).join('');
     if (d.adoption) out += card('What people do once they add a photo', bars(d.adoption.items.map(function (i) { return { label: i.label, value: i.people, note: i.pct == null ? '' : i.pct + '%' }; }), { base: d.adoption.base || 1 }) + '<p class="sub">Share of the ' + num(d.adoption.base) + ' people who added a photo.</p>');
     out += '</div>';
-    if (!(d.ga && d.ga.events)) out += notice('Google Analytics', d.ga, 'Without it the funnels start at sign-up. ' + gaOff);
     return out;
   }
 
@@ -148,7 +147,7 @@
     var tiles = tile('Revenue' + test, inr(t.revenue), num(t.payments) + ' payments') + tile('All-time revenue', inr(t.revenueAll), num(t.customers) + ' customers') + tile('Average order', inr(t.avgOrder), 'per successful payment') +
       tile('Payment success', t.successRatePct == null ? '–' : t.successRatePct + '%', num(t.failed) + ' failed', t.failed ? 'down' : '') + tile('Refunds', num(t.refunds), inr(t.refunded) + ' refunded', t.refunds ? 'down' : '') + tile('Disputes', num(t.disputes), 'in this period', t.disputes ? 'down' : '') +
       tile('Monthly recurring', inr(t.mrr), num(t.activeSubs) + ' active subscriptions') + tile('Due in 30 days', inr(t.upcoming), num(t.upcomingN) + ' renewals') + tile('New subscriptions', num(t.newSubs), 'this period') +
-      tile('Cancelled', num(t.churned), num(t.cancelling) + ' set to cancel', t.churned ? 'down' : '') + tile('At risk', num(t.atRisk), 'on hold or past due', t.atRisk ? 'down' : '') + tile('Repeat customers', num(t.repeatCustomers), 'paid more than once');
+      tile('Cancelled', num(t.churned), num(t.cancelling) + ' set to cancel', t.churned ? 'down' : '') + tile('At risk', num(t.atRisk), 'on hold or past due', t.atRisk ? 'down' : '') + tile('Renewed customers', num(t.repeatCustomers), 'paid again on a renewal');
     reg.r1 = function (w) { return chart(dd.series, [{ key: 'revenue', color: '#4fd1a5', label: 'Revenue' }], { w: w, bars: true, money: true }); };
     var planName = { monthly: 'Pro Monthly', yearly: 'Pro Yearly', lifetime: 'Lifetime', other: 'Other' };
     var cards = card('Revenue per day' + test, holder('r1')) +
@@ -160,7 +159,7 @@
 
   var EV_LABEL = { page_view: 'Page views', photo_added: 'Photos added', photo_downloaded: 'Photos saved', download_image: 'Download clicks', download_all: 'ZIP downloads', sign_up: 'Sign-ups', paywall_shown: 'Limit or lock shown', view_item_list: 'Plans viewed', select_item: 'Plan picked', begin_checkout: 'Checkout started', purchase: 'Purchases', look_selected: 'Film look picked', crop_applied: 'Crop applied', adjustment_used: 'Slider used', apply_look_to_all: 'Look applied to all', compare_before_after: 'Before / after compared', upload_rejected: 'Upload refused', install_clicked: 'Install tapped', app_installed: 'App installed', checkout_returned: 'Returned from checkout', plan_change: 'Plan switched', subscription_started: 'Subscription started', subscription_renewed: 'Subscription renewed', subscription_churned: 'Subscription ended', refund: 'Refunds' };
   function secUsage(d) {
-    var ga = d.ga; if (!ga || !ga.events) return head('Product usage') + notice('Google Analytics', ga, 'This shows which film looks people pick, what they download, and why they hit a limit. ' + gaOff);
+    var ga = d.ga; if (!ga || !ga.events) return head('Product usage') + '<p class="empty">Needs Google Analytics: which film looks people pick, what they download and why they hit a limit.</p>';
     var cards = card('Most picked film looks', bars((ga.looks || []).map(function (l) { return { label: l.name, value: l.picks, note: num(l.people) + ' people' }; })) + ((ga.looks || []).length ? '' : '<p class="sub">Needs the “Look” custom dimension in Google Analytics (ga-setup.py registers it).</p>')) +
       card('Download formats', bars((ga.formats || []).map(function (f) { return { label: f.name, value: f.downloads }; }))) +
       card('Why people hit a limit', bars((ga.paywallReasons || []).map(function (r) { return { label: r.name, value: r.shown, note: num(r.people) + ' people' }; })) + '<p class="sub">What triggered the upgrade prompt.</p>') +
@@ -170,7 +169,7 @@
   }
 
   function secAcquisition(d) {
-    var ga = d.ga; if (!ga || !ga.series) return head('Acquisition') + notice('Google Analytics', ga, 'Visitors per day, where they come from, new against returning, countries and devices. ' + gaOff);
+    var ga = d.ga; if (!ga || !ga.series) return head('Acquisition') + '<p class="empty">Needs Google Analytics: visitors per day, where they come from, new against returning, countries and devices.</p>';
     var gt = ga.totals;
     reg.a1 = function (w) { return chart(ga.series, [{ key: 'visitors', color: '#f5b04c', label: 'Visitors' }, { key: 'newVisitors', color: '#7c88ff', label: 'New visitors' }], { w: w }); };
     var vis = function (r) { return { label: r.name, value: r.visitors, note: r.sessions != null ? num(r.sessions) + ' sessions' : '' }; };
@@ -192,7 +191,8 @@
     $('mode').textContent = live ? 'Live payments' : 'Test mode'; $('mode').className = 'pill ' + (live ? 'live' : 'test'); $('mode').title = live ? 'Real payments' : 'Dodo test mode: payments are test payments';
     $('who').textContent = d.signedInAs || ''; $('updated').textContent = 'Updated ' + new Date(d.generatedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
     $('chips').innerHTML = d.sources.map(function (s) { return '<span class="chip" title="' + esc(s.name + ': ' + s.note) + '"><span class="dot2 ' + s.status + '"></span><span class="cl">' + esc(s.name.replace('Filmroom ', '').replace(' Payments', '').replace('Google ', '')) + '</span></span>'; }).join('');
-    $('banner').hidden = true;
+    var gaBad = !(d.ga && d.ga.series), b = $('banner');
+    if (gaBad) { b.className = 'banner' + (d.ga && d.ga.error ? ' bad' : ''); b.innerHTML = (d.ga && d.ga.error ? '<b>Google Analytics could not be read.</b> ' + esc(d.ga.error) + ' ' : '<b>Google Analytics is not connected.</b> Visitors, funnels from the first visit, product usage and acquisition stay empty until it is. ') + gaOff; b.hidden = false; } else b.hidden = true;
     $('overview').innerHTML = secOverview(d); $('funnels').innerHTML = secFunnels(d); $('revenue').innerHTML = secRevenue(d);
     $('usage').innerHTML = secUsage(d); $('acquisition').innerHTML = secAcquisition(d); $('sources').innerHTML = secSources(d);
     paint();

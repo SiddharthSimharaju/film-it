@@ -15,16 +15,16 @@ export function summarizeDodo(d, env, now = Date.now(), days = 30) {
   const planOf = o => planForProduct(env, o.product_id) || (o.metadata && o.metadata.plan) || 'other';
   const byDay = new Map(), kinds = { new: 0, renewal: 0, plan_change: 0, other: 0 }, byPlan = {};
   let revAll = 0, rev = 0, ok = 0, failed = 0, refundedAmt = 0, payers = new Set(), payersPeriod = new Set(), orders = 0;
-  const payCount = new Map();
+  const renewed = new Set(), planBySub = new Map(d.subs.map(s => [s.subscription_id, planForProduct(env, s.product_id)]));     // a plan switch keeps the first checkout's metadata, so the subscription's own product is the truth
   for (const p of d.payments) {
     const at = ms(p.created_at), inWin = at >= since, cid = p.customer && p.customer.customer_id;
     if (p.status === 'succeeded') {
-      const amt = rupees(p.total_amount); revAll += amt; if (cid) { payers.add(cid); payCount.set(cid, (payCount.get(cid) || 0) + 1); }
+      const amt = rupees(p.total_amount); revAll += amt; if (cid) { payers.add(cid); if (p.charge_type === 'renewal') renewed.add(cid); }
       if (inWin) {
         rev += amt; ok++; orders++; if (cid) payersPeriod.add(cid);
         const day = istDay(at), row = byDay.get(day) || { revenue: 0, payments: 0 }; row.revenue += amt; row.payments++; byDay.set(day, row);
         const k = p.charge_type === 'new' ? 'new' : p.charge_type === 'renewal' ? 'renewal' : p.charge_type === 'plan_change' ? 'plan_change' : 'other'; kinds[k]++;
-        const plan = (p.metadata && p.metadata.plan) || 'other'; byPlan[plan] = (byPlan[plan] || 0) + amt;
+        const plan = planBySub.get(p.subscription_id) || (p.metadata && p.metadata.plan) || 'other'; byPlan[plan] = (byPlan[plan] || 0) + amt;
       }
     } else if (inWin && FAILED.has(p.status)) failed++;
   }
@@ -44,7 +44,7 @@ export function summarizeDodo(d, env, now = Date.now(), days = 30) {
     if (ms(s.cancelled_at) >= since) churned++;
     if (ms(s.created_at) >= since) newSubs++;
   }
-  const repeat = [...payCount.values()].filter(n => n > 1).length;
+  const repeat = renewed.size;
   return {
     totals: {
       revenue: Math.round(rev * 100) / 100, revenueAll: Math.round(revAll * 100) / 100, payments: ok, failed,

@@ -23,7 +23,7 @@ export function buildFunnels({ ga, dodo, summary }) {
   if (hasDodo) {
     const t = dodo.totals;
     out.push({ id: 'subscribers', title: 'Customer lifecycle', note: 'Straight from Dodo.', steps: [
-      { label: 'Ever paid', people: t.customers, src: 'dodo' }, { label: 'Active subscribers', people: t.activeSubs, src: 'dodo' }, { label: 'Paid more than once', people: t.repeatCustomers, src: 'dodo' },
+      { label: 'Ever paid', people: t.customers, src: 'dodo' }, { label: 'Active subscribers', people: t.activeSubs, src: 'dodo' }, { label: 'Renewed at least once', people: t.repeatCustomers, src: 'dodo' },
       { label: 'Set to cancel', people: t.cancelling, src: 'dodo' }, { label: 'Cancelled this period', people: t.churned, src: 'dodo' }] });
   }
   return out;

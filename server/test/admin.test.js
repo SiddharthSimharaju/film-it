@@ -115,7 +115,7 @@ const sub = (id, status, product, over = {}) => ({ subscription_id: id, status, 
 
 test('dodo: summarizeDodo adds up revenue, payment health, refunds, subscriptions, MRR and churn', () => {
   const d = summarizeDodo({
-    payments: [pay('a', 0, 149), pay('b', 2, 1499, { metadata: { plan: 'yearly' } }), pay('b2', 3, 149, { customer: { customer_id: 'c_b' }, charge_type: 'renewal' }), pay('f', 1, 149, { status: 'failed' }), pay('old', 90, 3499, { metadata: { plan: 'lifetime' } })],
+    payments: [pay('a', 0, 149), pay('b', 2, 1499, { metadata: { plan: 'monthly' }, subscription_id: 's2' }), pay('b2', 3, 149, { customer: { customer_id: 'c_b' }, charge_type: 'renewal' }), pay('f', 1, 149, { status: 'failed' }), pay('old', 90, 3499, { metadata: { plan: 'lifetime' } })],
     subs: [sub('s1', 'active', 'pdt_m'), sub('s2', 'active', 'pdt_y', { cancel_at_next_billing_date: true }), sub('s3', 'on_hold', 'pdt_m'), sub('s4', 'cancelled', 'pdt_m', { cancelled_at: iso(4) })],
     refunds: [{ refund_id: 'r1', created_at: iso(1), amount: 14900, status: 'succeeded' }], disputes: [{ created_at: iso(2) }, { created_at: iso(200) }],
   }, ENV, now, 30), t = d.totals;
