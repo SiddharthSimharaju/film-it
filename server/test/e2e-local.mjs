@@ -190,6 +190,9 @@ try {
   assert.equal(ov.series.length, 7); assert.equal(ov.totals.users, people.length); assert.equal(ov.ga.connected, false); assert.equal(ov.mode, 'test_mode');
   assert.equal(ov.dodo.connected, true); assert.equal(ov.dodo.error, undefined); assert.ok(ov.dodo.counts.payments >= 1 && ov.dodo.counts.subscriptions >= 1); assert.deepEqual(ov.sources.map(x => [x.id, x.status]), [['accounts', 'ok'], ['dodo', 'ok'], ['ga', 'off']]); assert.ok(ov.funnels.some(f => f.id === 'journey')); ok('the overview reads payments and subscriptions from Dodo on every call, reports each source, and builds funnels');
   assert.equal(ov.plans.free + ov.plans.monthly + ov.plans.yearly + ov.plans.lifetime, people.length); assert.equal(ov.series[6].signups, ov.totals.newToday); ok('the overview adds up (users, plans, daily sign-ups) and says Google Analytics is not connected yet');
+  const lv = (await call('/admin/overview?days=7&mode=live_mode', { token: adm })).body;
+  assert.equal(lv.mode, 'live_mode'); assert.equal(lv.siteMode, 'test_mode'); assert.equal(lv.totals.users, 0); assert.equal(lv.dodo.connected, false); assert.match(lv.sources.find(x => x.id === 'dodo').note, /live/i);
+  assert.equal((await call('/admin/users?mode=live_mode', { token: adm })).body.users.length, 0); assert.equal((await call('/admin/overview?days=7&mode=bogus', { token: adm })).body.mode, 'test_mode'); ok('the Test / Live switch shows live data separately: empty (and Dodo not connected) until the site goes live; a bad mode falls back to the site mode');
   assert.equal((await call('/admin/backfill', { token: adm, method: 'POST', json: {} })).body.done, true); ok('"add earlier sign-ups" runs');
   await call('/admin/signout', { token: adm, method: 'POST' }); assert.equal((await call('/admin/users', { token: adm })).status, 401); ok('signing out of the dashboard ends that session');
 

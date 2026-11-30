@@ -29,6 +29,7 @@ DIMS = [
     ('format',    'EVENT', 'Format',        'File format of a download (photo_downloaded)'),
     ('signed_in', 'EVENT', 'Signed in',     'Whether the person was signed in when the paywall appeared'),
     ('locked',    'EVENT', 'Look locked',   'look_selected on a Pro look while on the Free plan'),
+    ('control',   'EVENT', 'Adjustment control', 'Which slider was used (adjustment_used): exposure, contrast, grain ...'),
 ]
 s, existing = call('GET', '/customDimensions')
 have = {x['parameterName'] for x in existing.get('customDimensions', [])}
@@ -36,6 +37,13 @@ for name, scope, display, desc in DIMS:
     if name in have: print(f'dimension {name:10} already exists'); continue
     s, d = call('POST', '/customDimensions', {'parameterName': name, 'displayName': display, 'description': desc, 'scope': scope})
     print(f'dimension {name:10} {scope:5}', 'created' if s == 200 else f'FAILED {s} {d.get("error", {}).get("message", d)}')
+
+# 2b. custom metric: how many photos were added (photo_added sends `photos`), so the owner dashboard can show photos per session
+s, existing = call('GET', '/customMetrics')
+if 'photos' in {x['parameterName'] for x in existing.get('customMetrics', [])}: print('metric    photos     already exists')
+else:
+    s, d = call('POST', '/customMetrics', {'parameterName': 'photos', 'displayName': 'Photos', 'description': 'Number of photos added in one photo_added event', 'measurementUnit': 'STANDARD', 'scope': 'EVENT'})
+    print('metric    photos     ', 'created' if s == 200 else f'FAILED {s} {d.get("error", {}).get("message", d)}')
 
 # 3. key events (conversions): the steps that matter for the growth funnel (purchase is already one)
 s, existing = call('GET', '/keyEvents')

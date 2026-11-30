@@ -12,10 +12,11 @@ const FAILED = new Set(['failed', 'cancelled', 'requires_payment_method']);
 /** @param {{payments:object[], subs:object[], refunds:object[], disputes:object[]}} d  raw list items from Dodo */
 export function summarizeDodo(d, env, now = Date.now(), days = 30) {
   const since = now - days * DAY, start = istDay(now - (days - 1) * DAY);
-  const planOf = o => planForProduct(env, o.product_id) || (o.metadata && o.metadata.plan) || 'other';
+  const byName = n => (/lifetime/i.test(n || '') ? 'lifetime' : /year|annual/i.test(n || '') ? 'yearly' : /month/i.test(n || '') ? 'monthly' : null);
+  const planOf = o => planForProduct(env, o.product_id) || byName(o.product_name) || (o.metadata && o.metadata.plan) || 'other';
   const byDay = new Map(), kinds = { new: 0, renewal: 0, plan_change: 0, other: 0 }, byPlan = {};
   let revAll = 0, rev = 0, ok = 0, failed = 0, refundedAmt = 0, payers = new Set(), payersPeriod = new Set(), orders = 0;
-  const renewed = new Set(), planBySub = new Map(d.subs.map(s => [s.subscription_id, planForProduct(env, s.product_id)]));     // a plan switch keeps the first checkout's metadata, so the subscription's own product is the truth
+  const renewed = new Set(), planBySub = new Map(d.subs.map(s => [s.subscription_id, planOf(s)]));     // a plan switch keeps the first checkout's metadata, so the subscription's own product is the truth
   for (const p of d.payments) {
     const at = ms(p.created_at), inWin = at >= since, cid = p.customer && p.customer.customer_id;
     if (p.status === 'succeeded') {

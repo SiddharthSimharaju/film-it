@@ -96,3 +96,14 @@ tbody tr:hover td { background:rgba(255,255,255,.03); } .r { text-align:right; }
 .scroll.small { max-height:260px; } table.mini th, table.mini td { padding:4px 8px; max-width:none; }
 .tiles { grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); }
 @media (max-width:760px) { .chip .cl { display:none; } .chips { gap:6px; } .bar { position:static; } .nav { position:sticky; top:0; background:var(--bg); z-index:5; } .sec { scroll-margin-top:44px; } .frow { grid-template-columns:minmax(80px,32%) 1fr auto 2.8em; } .frow .src { display:none; } .srow { grid-template-columns:10px 1fr auto; } .srow .dim:not(.r) { grid-column:2 / 4; order:3; } }
+
+/* Test / Live switch and the richer usage section */
+.seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.seg button { background:transparent; border:0; border-radius:0; padding:5px 11px; color:var(--muted); font-size:12px; }
+.seg button.on[data-m="test_mode"] { background:rgba(245,176,76,.18); color:var(--warn); } .seg button.on[data-m="live_mode"] { background:rgba(79,209,165,.2); color:var(--good); }
+.seg button:not(.on):hover { background:rgba(255,255,255,.06); color:var(--text); }
+.banner.info { background:rgba(124,136,255,.1); border-color:rgba(124,136,255,.4); color:#b9c0ff; }
+.banner a { color:inherit; }
+.card.span2 { grid-column:span 2; } .scroll.tall { max-height:380px; } tr.never td { opacity:.45; }
+td.usebar, th.usebar { width:26%; min-width:90px; } td.usebar .bar { display:block; height:7px; background:rgba(255,255,255,.07); border-radius:4px; overflow:hidden; } td.usebar .bar i { display:block; height:100%; background:var(--accent); border-radius:4px; }
+@media (max-width:760px) { .card.span2 { grid-column:auto; } td.usebar, th.usebar { display:none; } }

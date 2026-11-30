@@ -63,7 +63,7 @@ async function endSessions(env, sub) {
 }
 
 // ---------- user registry (what the owner dashboard lists): one KV key per account, facts in its metadata ----------
-const userPrefix = env => `${env.DODO_ENV === 'live_mode' ? 'live:' : ''}usr:`;
+const userPrefix = (env, mode = env.DODO_ENV) => `${mode === 'live_mode' ? 'live:' : ''}usr:`;
 const userKey = (env, sub) => userPrefix(env) + sub;
 /** Re-read one account and update its registry entry. A sign-in also stamps "last seen". Returns the account view. */
 async function refreshUser(env, sub, signedIn = false, now = Date.now()) {
@@ -73,8 +73,8 @@ async function refreshUser(env, sub, signedIn = false, now = Date.now()) {
   await env.KV.put(userKey(env, sub), '1', { metadata: userMeta(view, old, signedIn, now, paid) });
   return view;
 }
-async function listUsers(env) {
-  const prefix = userPrefix(env), out = []; let cursor;
+async function listUsers(env, mode) {
+  const prefix = userPrefix(env, mode), out = []; let cursor;
   do {
     const l = await env.KV.list({ prefix, cursor, limit: 1000 });
     for (const k of l.keys) if (k.metadata) out.push({ id: k.name.slice(prefix.length), ...k.metadata });
@@ -245,6 +245,14 @@ async function adminAuthenticate(req, env) {
   const h = await sha256hex(m[1]), email = await env.KV.get(`adm:${h}`);
   return email && isAdminEmail(env, email) ? { email, hash: h } : null;                      // removed from ADMIN_EMAILS = locked out at once
 }
+// The dashboard can look at test data or live data. Accounts are kept apart by mode already. Dodo is asked with that mode's API key: the Worker's own key for the mode the site
+// runs in, and an optional DODO_API_KEY_TEST / DODO_API_KEY_LIVE secret (scripts/dashboard-key.mjs) for the other one.
+const pickMode = (url, env) => { const m = url.searchParams.get('mode'); return m === 'test_mode' || m === 'live_mode' ? m : (env.DODO_ENV === 'live_mode' ? 'live_mode' : 'test_mode'); };
+function dodoEnvFor(env, mode) {
+  if (mode === (env.DODO_ENV === 'live_mode' ? 'live_mode' : 'test_mode')) return env;
+  const key = env[mode === 'live_mode' ? 'DODO_API_KEY_LIVE' : 'DODO_API_KEY_TEST'];
+  return { ...env, DODO_ENV: mode, DODO_API_KEY: key || '' };
+}
 async function adminRoute(req, env, url) {
   const key = `${req.method} ${url.pathname}`, origin = req.headers.get('origin');
   if (origin && !allowedOrigins(env).has(origin)) return fail(403, 'bad_origin', 'Origin not allowed.');
@@ -259,27 +267,30 @@ async function adminRoute(req, env, url) {
   const adm = await adminAuthenticate(req, env); if (!adm) return fail(401, 'unauthorized', 'Please sign in again.');
   if (key === 'POST /admin/signout') { await env.KV.delete(`adm:${adm.hash}`); return json({ ok: true }); }
   if (key === 'GET /admin/overview') {
-    const days = Math.min(365, Math.max(7, parseInt(url.searchParams.get('days'), 10) || 30)), now = Date.now();
+    const days = Math.min(365, Math.max(7, parseInt(url.searchParams.get('days'), 10) || 30)), now = Date.now(), mode = pickMode(url, env), siteMode = env.DODO_ENV === 'live_mode' ? 'live_mode' : 'test_mode';
+    const denv = dodoEnvFor(env, mode);
     const timed = async fn => { const t0 = Date.now(); const value = await fn(); return { value, ms: Date.now() - t0 }; };
-    const [u, g, d] = await Promise.all([timed(() => listUsers(env)), timed(() => gaOverview(env, days)), timed(() => dodoOverview(env, days, now))]);
+    const [u, g, d] = await Promise.all([timed(() => listUsers(env, mode)), timed(() => gaOverview(env, days)), timed(() => dodoOverview(denv, days, now))]);
     const summary = summarize(u.value, now, days), ga = g.value, dodo = d.value;
-    const src = (id, name, v, ms, okNote) => ({ id, name, ms, status: !v.connected ? 'off' : v.error ? 'error' : 'ok', note: !v.connected ? (v.error || 'Not connected') : v.error || okNote });
+    const src = (id, name, v, ms, okNote) => ({ id, name, ms, status: !v.connected ? 'off' : v.error ? 'error' : 'ok', note: !v.connected ? (v.note || v.error || 'Not connected') : v.error || okNote });
+    if (!dodo.connected) dodo.note = mode === 'live_mode' ? 'No live Dodo key stored yet. It is set when you go live, or earlier with: node scripts/dashboard-key.mjs live' : 'No test Dodo key stored for the dashboard. Run: node scripts/dashboard-key.mjs test';
     const sources = [
       { id: 'accounts', name: 'Filmroom accounts', ms: u.ms, status: 'ok', note: u.value.length + ' accounts' },
       src('dodo', 'Dodo Payments', dodo, d.ms, dodo.counts ? `${dodo.counts.payments} payments, ${dodo.counts.subscriptions} subscriptions${dodo.truncated ? ' (first pages only)' : ''}` : ''),
       src('ga', 'Google Analytics', ga, g.ms, 'visitors and in-app events'),
     ];
-    return json({ mode: env.DODO_ENV || 'test_mode', days, generatedAt: now, signedInAs: adm.email, ...summary, ga, dodo, sources, funnels: buildFunnels({ ga, dodo, summary }), adoption: adoption(ga) });
+    return json({ mode, siteMode, days, generatedAt: now, signedInAs: adm.email, ...summary, ga, dodo, sources, funnels: buildFunnels({ ga, dodo, summary }), adoption: adoption(ga) });
   }
   if (key === 'GET /admin/users') {
-    const users = (await listUsers(env)).map(u => userRow(u.id, u)).sort((a, b) => (b.joined || 0) - (a.joined || 0));
-    return json({ mode: env.DODO_ENV || 'test_mode', users });
+    const mode = pickMode(url, env), users = (await listUsers(env, mode)).map(u => userRow(u.id, u)).sort((a, b) => (b.joined || 0) - (a.joined || 0));
+    return json({ mode, users });
   }
   // Adds accounts that signed in before the registry existed (found through their session index). Call again with `cursor` until `done`.
   if (key === 'POST /admin/backfill') {
-    const { cursor } = await readJson(req), prefix = `${env.DODO_ENV === 'live_mode' ? 'live:' : ''}u:`;
+    const { cursor } = await readJson(req), prefix = `${pickMode(url, env) === 'live_mode' ? 'live:' : ''}u:`;
     const l = await env.KV.list({ prefix, cursor: typeof cursor === 'string' ? cursor : undefined, limit: 25 });
     const subs = [...new Set(l.keys.map(k => k.name.slice(prefix.length).split(':')[0]).filter(s => /^[A-Za-z0-9._-]{1,64}$/.test(s)))];
+    if (pickMode(url, env) !== (env.DODO_ENV === 'live_mode' ? 'live_mode' : 'test_mode')) return json({ added: 0, done: true, cursor: null });     // accounts of the other mode are not reachable from this deployment
     let added = 0; for (const sub of subs) { try { if ((await refreshUser(env, sub)).profile) added++; } catch (e) { console.error('backfill', sub, e.message); } }
     return json({ added, done: l.list_complete, cursor: l.list_complete ? null : l.cursor });
   }

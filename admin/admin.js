@@ -8,9 +8,10 @@
   var DOCS = 'https://github.com/SiddharthSimharaju/film-it/blob/main/docs/ADMIN.md#connect-google-analytics';
   var TKEY = 'filmroom_admin_token';
   var $ = function (id) { return document.getElementById(id); };
-  var token = null, people = [], sortKey = 'joined', sortDir = -1, last = null, reg = {}, loading = false;
+  var mode = '', token = null, people = [], sortKey = 'joined', sortDir = -1, last = null, reg = {}, loading = false;
 
-  try { token = localStorage.getItem(TKEY); } catch (e) { /* private mode */ }
+  try { token = localStorage.getItem(TKEY); mode = localStorage.getItem('filmroom_admin_mode') || ''; } catch (e) { /* private mode */ }
+  if (mode !== 'test_mode' && mode !== 'live_mode') mode = '';
   var store = function (t) { token = t; try { if (t) localStorage.setItem(TKEY, t); else localStorage.removeItem(TKEY); } catch (e) { /* ignore */ } };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -158,14 +159,38 @@
   }
 
   var EV_LABEL = { page_view: 'Page views', photo_added: 'Photos added', photo_downloaded: 'Photos saved', download_image: 'Download clicks', download_all: 'ZIP downloads', sign_up: 'Sign-ups', paywall_shown: 'Limit or lock shown', view_item_list: 'Plans viewed', select_item: 'Plan picked', begin_checkout: 'Checkout started', purchase: 'Purchases', look_selected: 'Film look picked', crop_applied: 'Crop applied', adjustment_used: 'Slider used', apply_look_to_all: 'Look applied to all', compare_before_after: 'Before / after compared', upload_rejected: 'Upload refused', install_clicked: 'Install tapped', app_installed: 'App installed', checkout_returned: 'Returned from checkout', plan_change: 'Plan switched', subscription_started: 'Subscription started', subscription_renewed: 'Subscription renewed', subscription_churned: 'Subscription ended', refund: 'Refunds' };
+  var LOOKS = { ORIG: 'Original', PROV: 'Provia 100F', VELV: 'Velvia 50', REAL: 'Reala 100', S400: 'Superia 400', ACRS: 'Acros 100', P400: 'Portra 400', TRIX: 'Tri-X 400', EKTR: 'Ektar 100', P160: 'Portra 160', P800: 'Portra 800', KODA: 'Kodachrome 64', HP5: 'HP5 Plus 400', '400H': 'Pro 400H', EKTA: 'Ektachrome 100', TM4: 'T-Max 400', POLA: 'Polaroid 690', ASTI: 'Astia 100F', P4X: 'Provia 400X', XPRO: 'Superia XPRO', XTRA: 'X-Tra 800', TM1: 'T-Max 100', SENS: 'Sensia 100', FP: 'FP-100C', FPN: 'FP-100C Neg' };
+  var FREE_LOOKS = ['ORIG', 'PROV', 'VELV', 'REAL', 'S400', 'ACRS'];
+  function lookTable(ga) {
+    var by = {}; (ga.looks || []).forEach(function (l) { by[l.id || l.name] = l; });
+    var rows = Object.keys(LOOKS).map(function (id) { var l = by[id] || {}; return { id: id, name: LOOKS[id], picks: l.picks || 0, people: l.people || 0, saved: l.saved || 0 }; });
+    (ga.looks || []).forEach(function (l) { var id = l.id || l.name; if (!LOOKS[id]) rows.push({ id: id, name: id, picks: l.picks, people: l.people, saved: l.saved || 0 }); });
+    rows.sort(function (a, b) { return b.picks - a.picks || b.saved - a.saved || (a.name > b.name ? 1 : -1); });
+    var max = rows[0] && rows[0].picks || 1, any = rows.some(function (r) { return r.picks || r.saved; });
+    if (!any) return '<p class="empty">No film look picks in this period yet.</p><p class="sub">Picks come from the look_selected event; they need the “Look” custom dimension in Google Analytics (ga-setup.py registers it).</p>';
+    return '<div class="scroll small tall"><table class="mini"><thead><tr><th class="r">#</th><th>Film look</th><th></th><th class="r">Picked</th><th class="r">People</th><th class="r">Saved</th><th class="usebar"></th></tr></thead><tbody>' + rows.map(function (r, i) {
+      return '<tr' + (r.picks || r.saved ? '' : ' class="never"') + '><td class="r dim">' + (i + 1) + '</td><td>' + esc(r.name) + '</td><td><span class="tag ' + (FREE_LOOKS.indexOf(r.id) < 0 ? 'paid' : '') + '">' + (FREE_LOOKS.indexOf(r.id) < 0 ? 'Pro' : 'Free') + '</span></td><td class="r">' + num(r.picks) + '</td><td class="r">' + num(r.people) + '</td><td class="r">' + num(r.saved) + '</td><td class="usebar"><span class="bar"><i data-w="' + (r.picks ? Math.max(2, (r.picks / max) * 100) : 0) + '"></i></span></td></tr>';
+    }).join('') + '</tbody></table></div><p class="sub">Most to least used. Picked = how often a look was chosen, People = who chose it, Saved = photos saved with it. Greyed rows were never used in this period.</p>';
+  }
   function secUsage(d) {
     var ga = d.ga; if (!ga || !ga.events) return head('Product usage') + '<p class="empty">Needs Google Analytics: which film looks people pick, what they download and why they hit a limit.</p>';
-    var cards = card('Most picked film looks', bars((ga.looks || []).map(function (l) { return { label: l.name, value: l.picks, note: num(l.people) + ' people' }; })) + ((ga.looks || []).length ? '' : '<p class="sub">Needs the “Look” custom dimension in Google Analytics (ga-setup.py registers it).</p>')) +
-      card('Download formats', bars((ga.formats || []).map(function (f) { return { label: f.name, value: f.downloads }; }))) +
+    var u = ga.usage || {}, ex = u.photosAddedExact, rej = (u.rejects || []).reduce(function (n, r) { return n + r.count; }, 0), picks = (u.lockedPicks || 0) + (u.openPicks || 0), fmtTotal = (ga.formats || []).reduce(function (n, f) { return n + f.downloads; }, 0);
+    var tiles = tile(ex ? 'Photos added' : 'Upload actions', num(ex ? u.photosAdded : u.uploadBatches), ex ? num(u.uploadBatches) + ' uploads' : 'photo count needs the Photos metric') +
+      tile('People who added photos', num(u.uploaders), pctTxt(u.uploaders, ga.totals.visitors) + ' of visitors') +
+      tile('Photos per session', u.photosPerSession != null ? String(u.photosPerSession) : (u.batchesPerSession != null ? u.batchesPerSession + ' uploads' : '–'), 'sessions where someone added photos') +
+      tile('Photos per person', u.photosPerPerson != null ? String(u.photosPerPerson) : '–', u.photosPerBatch != null ? u.photosPerBatch + ' per upload' : 'needs the Photos metric') +
+      tile('Photos saved', num(u.photosSaved), (u.savedPerPerson != null ? u.savedPerPerson + ' per person who saved' : '')) +
+      tile('Saved ÷ added', ex ? pctTxt(u.photosSaved, u.photosAdded) : '–', ex ? 'share of added photos saved' : 'needs the Photos metric') +
+      tile('Pro looks tried by Free', picks ? pctTxt(u.lockedPicks, picks) : '–', num(u.lockedPicks) + ' of ' + num(picks) + ' picks') +
+      tile('Uploads refused', num(rej), 'too big, wrong type or over the photo limit', rej ? 'down' : '');
+    var cards = card('Film looks, most to least used', lookTable(ga), 'span2') +
+      card('Download format chosen', bars((ga.formats || []).map(function (f) { return { label: f.name, value: f.downloads, note: pctTxt(f.downloads, fmtTotal) }; })) + '<p class="sub">Out of ' + num(fmtTotal) + ' saved photos.</p>') +
       card('Why people hit a limit', bars((ga.paywallReasons || []).map(function (r) { return { label: r.name, value: r.shown, note: num(r.people) + ' people' }; })) + '<p class="sub">What triggered the upgrade prompt.</p>') +
+      card('Why uploads were refused', bars((u.rejects || []).map(function (r) { return { label: r.name, value: r.count }; }))) +
+      card('Sliders used', bars((u.controls || []).map(function (c) { return { label: c.name, value: c.uses, note: num(c.people) + ' people' }; })) + ((u.controls || []).length ? '' : '<p class="sub">Needs the “Adjustment control” dimension (ga-setup.py registers it).</p>')) +
       card('Every event, last ' + d.days + ' days', '<div class="scroll small"><table class="mini"><thead><tr><th>Event</th><th class="r">People</th><th class="r">Times</th></tr></thead><tbody>' +
         Object.keys(ga.events).filter(function (k) { return ga.events[k].count; }).sort(function (a, b) { return ga.events[b].count - ga.events[a].count; }).map(function (k) { return '<tr><td>' + esc(EV_LABEL[k] || k) + '</td><td class="r">' + num(ga.events[k].people) + '</td><td class="r">' + num(ga.events[k].count) + '</td></tr>'; }).join('') + '</tbody></table></div>');
-    return head('Product usage', 'what people do in the app') + '<div class="grid">' + cards + '</div>';
+    return head('Product usage', 'what people do in the app') + '<div class="tiles">' + tiles + '</div><div class="grid">' + cards + '</div>';
   }
 
   function secAcquisition(d) {
@@ -188,7 +213,8 @@
   function render(d) {
     last = d; reg = {};
     var live = d.mode === 'live_mode';
-    $('mode').textContent = live ? 'Live payments' : 'Test mode'; $('mode').className = 'pill ' + (live ? 'live' : 'test'); $('mode').title = live ? 'Real payments' : 'Dodo test mode: payments are test payments';
+    mode = d.mode; setSeg(d.mode);
+    var b2 = $('banner2'); if (d.mode !== d.siteMode) { b2.hidden = false; b2.textContent = live ? 'Showing LIVE data, but the site is still running in test mode, so there is no live data yet. It fills in after you go live (node scripts/go-live.mjs).' : 'Showing TEST data from before go-live. New purchases are live now.'; } else b2.hidden = true;
     $('who').textContent = d.signedInAs || ''; $('updated').textContent = 'Updated ' + new Date(d.generatedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
     $('chips').innerHTML = d.sources.map(function (s) { return '<span class="chip" title="' + esc(s.name + ': ' + s.note) + '"><span class="dot2 ' + s.status + '"></span><span class="cl">' + esc(s.name.replace('Filmroom ', '').replace(' Payments', '').replace('Google ', '')) + '</span></span>'; }).join('');
     var gaBad = !(d.ga && d.ga.series), b = $('banner');
@@ -220,13 +246,14 @@
   function load() {
     if (loading) return Promise.resolve(); loading = true;
     $('refresh').disabled = true; $('refresh').textContent = 'Syncing…';
-    return Promise.all([api('/admin/overview?days=' + $('days').value), api('/admin/users')]).then(function (r) { render(r[0]); people = r[1].users; drawPeople(); })
+    var q = mode ? '&mode=' + mode : '';
+    return Promise.all([api('/admin/overview?days=' + $('days').value + q), api('/admin/users?' + q.slice(1))]).then(function (r) { render(r[0]); people = r[1].users; drawPeople(); })
       .catch(function (e) { if (e.status !== 401) { var b = $('banner'); b.hidden = false; b.className = 'banner bad'; b.textContent = 'Could not load the numbers: ' + e.message; } })
       .then(function () { loading = false; $('refresh').disabled = false; $('refresh').textContent = 'Refresh'; });
   }
   // Accounts that signed in before the registry existed are found through their session index. The list can lag by up to a minute, so reload once after.
   function backfill(cursor, checked) {
-    return api('/admin/backfill', { method: 'POST', json: { cursor: cursor || undefined } }).then(function (r) { checked += r.added; return r.done ? checked : backfill(r.cursor, checked); });
+    return api('/admin/backfill' + (mode ? '?mode=' + mode : ''), { method: 'POST', json: { cursor: cursor || undefined } }).then(function (r) { checked += r.added; return r.done ? checked : backfill(r.cursor, checked); });
   }
   function sync(manual) {
     $('bfmsg').textContent = 'Checking…';
@@ -240,6 +267,8 @@
   var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (last && !$('app').hidden) render(last); }, 150); });
   setInterval(function () { if (token && !document.hidden && !$('app').hidden) load(); }, 300000);               // stays current while the tab is open
 
+  function setSeg(m) { Array.prototype.forEach.call(document.querySelectorAll('#modesw button'), function (b) { var on = b.getAttribute('data-m') === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
+  Array.prototype.forEach.call(document.querySelectorAll('#modesw button'), function (b) { b.onclick = function () { mode = b.getAttribute('data-m'); try { localStorage.setItem('filmroom_admin_mode', mode); } catch (e) { /* ignore */ } setSeg(mode); load(); }; });
   $('days').onchange = load; $('refresh').onclick = load; $('q').oninput = drawPeople; $('csv').onclick = downloadCsv;
   $('signout').onclick = function () { api('/admin/signout', { method: 'POST' }).catch(function () {}).then(function () { store(null); if (window.google && google.accounts) google.accounts.id.disableAutoSelect(); showLogin(''); }); };
   $('backfill').onclick = function () { sync(true); };

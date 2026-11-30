@@ -9,9 +9,18 @@ What it shows, in six sections (the bar at the top jumps between them):
 - **Overview:** visitors, people who tried it (added a photo), people who saved one, sign-ups, visitor-to-sign-up and visitor-to-paid conversion, paying customers, monthly recurring revenue, revenue, daily-to-monthly active users, plus sign-ups per day, total users, visitors against people using it, and the plan split.
 - **Funnels:** Visitor to customer (visited, added a photo, saved a photo, signed up, paid), Upgrade path (hit a limit, viewed plans, picked a plan, started checkout, paid), Install as an app, Customer lifecycle (ever paid, active, paid more than once, set to cancel, cancelled), and what share of people who add a photo use each feature. Each step shows the share of the step before.
 - **Revenue and subscriptions:** revenue (period and all-time), average order, payment success rate and failures, refunds, disputes, MRR, renewals due in 30 days, new, cancelled and at-risk subscriptions, repeat customers, revenue per day and by plan.
-- **Product usage:** most picked film looks, download formats, why people hit a limit, and every tracked event (people and times).
+- **Product usage:** photos added and saved, people who added photos, photos per session and per person, the share of added photos that get saved, every film look ranked from most to least used (picked, people, saved, Free or Pro), the download format chosen, Pro looks tried by Free users, why people hit a limit, why uploads were refused, which sliders are used, and every tracked event (people and times).
 - **Acquisition:** visitors per day, daily/weekly/monthly active people, new against returning, channels, sources, countries, devices.
 - **People:** everyone who signed up (email, name, signed up, last seen, plan, paid), searchable, sortable, with **Download CSV**.
+
+## Test and Live switch
+
+The **Test | Live** switch in the header chooses which data you see. Accounts, sign-ups and the people list are kept apart by mode, and Dodo is asked with that mode's key. Your choice is remembered in the browser. The dashboard opens in the mode the site is running in.
+
+- The site's own mode always works with no setup (it uses the Worker's main Dodo key).
+- Live while the site is still in test mode: there is no live data yet, so everything is empty until you go live. To make the Dodo live side connect early, store the live key once: `cd server && node scripts/dashboard-key.mjs live` (hidden prompt, goes straight to Cloudflare, read-only use).
+- After you run `go-live.mjs`, the main key becomes the live key. To keep the old test data visible, store the test key once: `node scripts/dashboard-key.mjs test`.
+- Google Analytics is not split by test and live (it counts website visits), so it looks the same in both views.
 
 ## Everything is read live on every refresh
 
@@ -57,7 +66,7 @@ It creates a service account `filmroom-dashboard` in the Filmroom Google Cloud p
 
 Manual route, if you prefer the Cloud console: create the service account and a JSON key, add its email under Analytics, Admin, Property access management with the Viewer role, then `npx wrangler secret put GA_SERVICE_ACCOUNT < key.json` from `server/` and delete the file.
 
-To see which film looks people pick, download formats and why people hit a limit, the custom dimensions Look, Format and Reason must be registered in Google Analytics (`server/scripts/ga-setup.py` already did this).
+Exact photo counts and per-slider numbers need two small additions in Google Analytics (a custom metric **Photos** and a dimension **Adjustment control**). Run `python3 server/scripts/ga-setup.py` once more: it only adds what is missing. Until then the dashboard shows upload actions instead of photo counts. (The film look, format and reason dimensions were registered earlier.)
 
 ## Local development and tests
 

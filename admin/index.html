@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="only light">
 <title>Filmroom Admin</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="admin.css?v=6">
+<link rel="stylesheet" href="admin.css?v=7">
 </head>
 <body>
 <main id="login" class="login" hidden>
@@ -26,7 +26,7 @@
   <div class="bar">
     <header class="top">
       <div class="brand">Filmroom <span>admin</span></div>
-      <span id="mode" class="pill"></span>
+      <span id="modesw" class="seg" role="group" aria-label="Payments mode"><button type="button" data-m="test_mode" aria-pressed="false">Test</button><button type="button" data-m="live_mode" aria-pressed="false">Live</button></span>
       <span id="chips" class="chips"></span>
       <div class="spacer"></div>
       <span id="updated" class="updated"></span>
@@ -39,6 +39,7 @@
   </div>
 
   <div class="wrap">
+    <p id="banner2" class="banner info" hidden></p>
     <p id="banner" class="banner" hidden></p>
     <section id="overview"><p class="skeleton">Loading…</p></section>
     <section id="funnels"></section>
@@ -65,6 +66,6 @@
     <p class="note">Everything here is read live each time you refresh: sign-ups from the Filmroom server, payments and subscriptions from Dodo Payments, visitors and in-app behaviour from Google Analytics. Sign-ups, plans and payments are exact. Analytics only counts people who accepted the analytics notice, so visitor and usage numbers are a lower bound.</p>
   </div>
 </div>
-<script src="admin.js?v=6"></script>
+<script src="admin.js?v=7"></script>
 </body>
 </html>

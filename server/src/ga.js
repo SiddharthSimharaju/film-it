@@ -31,6 +31,29 @@ export async function accessToken(sa, { fetchImpl = fetch, now = Date.now() } = 
 const rowsOf = rep => (rep.rows || []).map(r => [...r.dimensionValues.map(d => d.value), ...r.metricValues.map(m => Number(m.value))]);   // [dimension values..., metric values...]
 const isoDay = s => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}`;
 
+const clean = rows => (rows || []).filter(r => r[0] && r[0] !== '(not set)');
+/** Per film look: times picked, people who picked it, times a photo was saved with it. Sorted most to least used. */
+export function mergeLooks(picked, saved) {
+  const by = new Map();
+  for (const r of clean(picked)) by.set(r[0], { id: r[0], picks: r[1], people: r[2], saved: 0 });
+  for (const r of clean(saved)) { const x = by.get(r[0]) || { id: r[0], picks: 0, people: 0, saved: 0 }; x.saved = r[1]; by.set(r[0], x); }
+  return [...by.values()].sort((a, b) => b.picks - a.picks || b.saved - a.saved);
+}
+/** Photos and sessions, from the events and the optional Photos custom metric. */
+export function usageOf(ev, photosRows, sessRows, lockedRows, rejectRows, controlRows) {
+  const e = n => (ev.get(n) || { people: 0, count: 0 }), exact = !!(photosRows && photosRows[0] && photosRows[0][0] > 0);
+  const added = exact ? photosRows[0][0] : null, batches = e('photo_added').count, sess = sessRows && sessRows[0] ? sessRows[0][0] : null, uploaders = e('photo_added').people;
+  const lk = Object.fromEntries((lockedRows || []).map(r => [String(r[0]).toLowerCase(), r[1]]));
+  return {
+    photosAdded: added, photosAddedExact: exact, uploadBatches: batches, uploadSessions: sess, uploaders,
+    photosPerSession: exact && sess ? Math.round((added / sess) * 10) / 10 : null, batchesPerSession: sess ? Math.round((batches / sess) * 10) / 10 : null,
+    photosPerPerson: exact && uploaders ? Math.round((added / uploaders) * 10) / 10 : null, photosPerBatch: exact && batches ? Math.round((added / batches) * 10) / 10 : null,
+    photosSaved: e('photo_downloaded').count, savedPerPerson: e('photo_downloaded').people ? Math.round((e('photo_downloaded').count / e('photo_downloaded').people) * 10) / 10 : null,
+    lockedPicks: lk.true || 0, openPicks: lk.false || 0,
+    rejects: clean(rejectRows).map(r => ({ name: r[0], count: r[1] })), controls: clean(controlRows).map(r => ({ name: r[0], uses: r[1], people: r[2] })),
+  };
+}
+
 /** @returns {Promise<{connected:boolean, error?:string, ...}>} never throws */
 export async function gaOverview(env, days = 30, { fetchImpl = fetch, now = Date.now() } = {}) {
   if (!env.GA_SERVICE_ACCOUNT || !env.GA_PROPERTY_ID) return { connected: false };
@@ -44,7 +67,7 @@ export async function gaOverview(env, days = 30, { fetchImpl = fetch, now = Date
     const M = n => ({ name: n }), top = (metric, limit) => ({ orderBys: [{ metric: { metricName: metric }, desc: true }], limit });
     const evFilter = values => ({ filter: { fieldName: 'eventName', inListFilter: { values } } });
     const soft = p => p.catch(() => null);                      // a report that fails (for example a custom dimension that is not registered) must not hide the rest
-    const [daily, totals, events, dailyEv, channels, sources, countries, devices, visitorType, looks, formats, reasons] = await Promise.all([
+    const [daily, totals, events, dailyEv, channels, sources, countries, devices, visitorType, looks, formats, reasons, looksSaved, lockedPicks, rejects, controls, photosSum, uploadSessions] = await Promise.all([
       run({ dimensions: [M('date')], metrics: ['activeUsers', 'newUsers', 'sessions', 'screenPageViews'].map(M), orderBys: [{ dimension: { dimensionName: 'date' } }] }),
       run({ metrics: ['activeUsers', 'newUsers', 'sessions', 'screenPageViews', 'engagementRate', 'averageSessionDuration', 'active1DayUsers', 'active7DayUsers', 'active28DayUsers'].map(M) }),
       run({ dimensions: [M('eventName')], metrics: [M('activeUsers'), M('eventCount')], dimensionFilter: evFilter(EVENTS), limit: 100 }),
@@ -57,6 +80,12 @@ export async function gaOverview(env, days = 30, { fetchImpl = fetch, now = Date
       soft(run({ dimensions: [M('customEvent:look')], metrics: [M('eventCount'), M('activeUsers')], dimensionFilter: evFilter(['look_selected']), ...top('eventCount', 10) })),
       soft(run({ dimensions: [M('customEvent:format')], metrics: [M('eventCount')], dimensionFilter: evFilter(['photo_downloaded']), ...top('eventCount', 6) })),
       soft(run({ dimensions: [M('customEvent:reason')], metrics: [M('eventCount'), M('activeUsers')], dimensionFilter: evFilter(['paywall_shown']), ...top('eventCount', 8) })),
+      soft(run({ dimensions: [M('customEvent:look')], metrics: [M('eventCount'), M('activeUsers')], dimensionFilter: evFilter(['photo_downloaded']), ...top('eventCount', 40) })),
+      soft(run({ dimensions: [M('customEvent:locked')], metrics: [M('eventCount')], dimensionFilter: evFilter(['look_selected']) })),
+      soft(run({ dimensions: [M('customEvent:reason')], metrics: [M('eventCount')], dimensionFilter: evFilter(['upload_rejected']), ...top('eventCount', 8) })),
+      soft(run({ dimensions: [M('customEvent:control')], metrics: [M('eventCount'), M('activeUsers')], dimensionFilter: evFilter(['adjustment_used']), ...top('eventCount', 10) })),
+      soft(run({ metrics: [M('customEvent:photos')], dimensionFilter: evFilter(['photo_added']) })),           // needs the Photos custom metric (ga-setup.py); without it the dashboard counts upload actions instead
+      soft(run({ metrics: [M('sessions'), M('activeUsers')], dimensionFilter: evFilter(['photo_added']) })),
     ]);
     const byDay = new Map(rowsOf(daily).map(r => [isoDay(r[0]), { visitors: r[1], newVisitors: r[2], sessions: r[3], views: r[4] }]));
     const evDay = new Map(); for (const r of rowsOf(dailyEv)) { const k = isoDay(r[0]); (evDay.get(k) || evDay.set(k, {}).get(k))[r[1]] = r[2]; }
@@ -77,8 +106,9 @@ export async function gaOverview(env, days = 30, { fetchImpl = fetch, now = Date
       countries: rowsOf(countries).map(r => ({ name: r[0] || '(unknown)', visitors: r[1] })),
       devices: rowsOf(devices).map(r => ({ name: r[0] || '(unknown)', visitors: r[1] })),
       visitorType: (rows(visitorType) || []).map(r => ({ name: r[0], visitors: r[1], sessions: r[2] })),
-      looks: (rows(looks) || []).filter(r => r[0] && r[0] !== '(not set)').map(r => ({ name: r[0], picks: r[1], people: r[2] })),
-      formats: (rows(formats) || []).filter(r => r[0] && r[0] !== '(not set)').map(r => ({ name: r[0], downloads: r[1] })),
+      looks: mergeLooks(rows(looks), rows(looksSaved)),
+      formats: clean(rows(formats)).map(r => ({ name: r[0], downloads: r[1] })),
+      usage: usageOf(ev, rows(photosSum), rows(uploadSessions), rows(lockedPicks), rows(rejects), rows(controls)),
       paywallReasons: (rows(reasons) || []).filter(r => r[0] && r[0] !== '(not set)').map(r => ({ name: r[0], shown: r[1], people: r[2] })),
     };
   } catch (e) { return { connected: true, error: String(e && e.message || e).slice(0, 300) }; }

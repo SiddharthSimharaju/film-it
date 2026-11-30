@@ -58,13 +58,15 @@ function fakeGoogle() {
     calls.push({ url: String(url), init });
     if (String(url).startsWith('https://oauth2.googleapis.com/token')) return new Response(JSON.stringify({ access_token: 'tok_1', expires_in: 3600 }));
     const b = JSON.parse(init.body), d = (b.dimensions || []).map(x => x.name).join();
+    if (!d && b.metrics[0].name === 'customEvent:photos') return new Response(JSON.stringify(rep([[[], [30]]])));          // total photos added
+    if (!d && b.metrics[0].name === 'sessions') return new Response(JSON.stringify(rep([[[], [5, 4]]])));                      // sessions with a photo_added
     const day = new Date(now + 5.5 * 3600000).toISOString().slice(0, 10).replace(/-/g, '');
     const out = { date: rep([[[day], [12, 9, 14, 30]]]), '': rep([[[], [12, 9, 14, 30, 0.61, 42.4, 3, 8, 20]]]),
       eventName: rep([[['page_view'], [12, 40]], [['photo_added'], [6, 9]], [['purchase'], [1, 1]], [['sign_up'], [2, 2]]]),
       'date,eventName': rep([[[day, 'photo_added'], [6]], [[day, 'sign_up'], [2]]]),
       sessionDefaultChannelGroup: rep([[['Direct'], [10, 8]], [['Organic Social'], [4, 4]]]), sessionSourceMedium: rep([[['(direct) / (none)'], [10, 8]]]),
       country: rep([[['India'], [11]]]), deviceCategory: rep([[['mobile'], [9]], [['desktop'], [3]]]), newVsReturning: rep([[['new'], [9, 10]], [['returning'], [3, 4]]]),
-      'customEvent:look': rep([[['PROV'], [7, 4]], [['(not set)'], [1, 1]]]), 'customEvent:format': rep([[['jpg'], [5]]]), 'customEvent:reason': rep([[['downloads'], [3, 2]]]) }[d];
+      'customEvent:look': rep([[['PROV'], [7, 4]], [['(not set)'], [1, 1]]]), 'customEvent:locked': rep([[['true'], [2]], [['false'], [5]]]), 'customEvent:control': rep([[['exposure'], [9, 3]]]), 'customEvent:format': rep([[['jpg'], [5]]]), 'customEvent:reason': rep([[['downloads'], [3, 2]]]) }[d];
     return new Response(JSON.stringify(out));
   };
   return { fetchImpl, calls };
@@ -88,7 +90,8 @@ test('ga: signs a valid RS256 token for the service account and turns the report
   assert.equal(r.series.length, 7); assert.equal(r.series[6].visitors, 12); assert.equal(r.series[0].visitors, 0); assert.deepEqual([r.series[6].uploaders, r.series[6].signups, r.series[6].buyers], [6, 2, 0]);
   assert.deepEqual([r.events.page_view.people, r.events.photo_added.people, r.events.purchase.people, r.events.sign_up.count, r.events.begin_checkout.people], [12, 6, 1, 2, 0]);
   assert.deepEqual(r.channels[0], { name: 'Direct', sessions: 10, visitors: 8 }); assert.equal(r.countries[0].name, 'India'); assert.equal(r.devices.length, 2); assert.equal(r.sources[0].name, '(direct) / (none)');
-  assert.deepEqual(r.visitorType.map(v => v.name), ['new', 'returning']); assert.deepEqual(r.looks, [{ name: 'PROV', picks: 7, people: 4 }], '(not set) is dropped');
+  assert.deepEqual(r.visitorType.map(v => v.name), ['new', 'returning']); assert.deepEqual(r.looks, [{ id: 'PROV', picks: 7, people: 4, saved: 7 }], '(not set) is dropped; saved comes from the photo_downloaded report');
+  assert.deepEqual([r.usage.photosAdded, r.usage.photosAddedExact, r.usage.uploadSessions, r.usage.photosPerSession, r.usage.photosPerPerson, r.usage.lockedPicks, r.usage.openPicks], [30, true, 5, 6, 5, 2, 5]); assert.deepEqual(r.usage.controls, [{ name: 'exposure', uses: 9, people: 3 }]);
   assert.deepEqual(r.formats, [{ name: 'jpg', downloads: 5 }]); assert.deepEqual(r.paywallReasons, [{ name: 'downloads', shown: 3, people: 2 }]);
 });
 
@@ -140,4 +143,13 @@ test('funnels: built from analytics, server sign-ups and Dodo payments; absent s
   assert.deepEqual(f.upgrade.steps.at(-1), { label: 'Paid', people: 4, src: 'dodo' }); assert.equal(f.subscribers.steps[1].people, 3); assert.ok(f.install);
   const only = buildFunnels({ ga: { connected: false }, dodo: null, summary }); assert.deepEqual(only.map(x => x.id), ['journey']); assert.deepEqual(only[0].steps.map(s => s.label), ['Signed up', 'Paid']);
   assert.equal(adoption({ connected: false }), null); assert.equal(adoption({ events: {} }).items[0].pct, null); assert.equal(adoption(ga).items[0].pct, 100 * 0 + Math.round((ga.events.look_selected.people / 90) * 1000) / 10);
+});
+
+import { mergeLooks, usageOf } from '../src/ga.js';
+test('ga: film looks are merged and ranked from most to least used; usage falls back to upload counts without the Photos metric', () => {
+  const l = mergeLooks([['VELV', 5, 3], ['PROV', 9, 4], ['(not set)', 1, 1]], [['PROV', 6, 3], ['KODA', 2, 1]]);
+  assert.deepEqual(l.map(x => [x.id, x.picks, x.saved]), [['PROV', 9, 6], ['VELV', 5, 0], ['KODA', 0, 2]]);
+  const ev = new Map([['photo_added', { people: 4, count: 6 }], ['photo_downloaded', { people: 2, count: 8 }]]);
+  const u = usageOf(ev, null, [[3, 4]], null, null, null);
+  assert.deepEqual([u.photosAdded, u.photosAddedExact, u.uploadBatches, u.photosPerSession, u.batchesPerSession, u.photosSaved, u.savedPerPerson, u.lockedPicks], [null, false, 6, null, 2, 8, 4, 0]);
 });
