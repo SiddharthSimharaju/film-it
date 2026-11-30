@@ -251,7 +251,7 @@ async function adminRoute(req, env, url) {
     const { credential } = await readJson(req);
     const u = await verifyGoogleToken(credential, { aud: env.GOOGLE_CLIENT_ID, keys: await googleKeys() });
     if (!u) return fail(401, 'bad_token', 'Could not verify that Google sign-in.');
-    if (!isAdminEmail(env, u.email)) return fail(403, 'not_admin', 'This Google account is not allowed to open the dashboard.');
+    if (!isAdminEmail(env, u.email)) { console.warn('admin sign-in refused for a Google account that is not on the allow-list'); return fail(403, 'not_admin', 'This Google account is not allowed to open the dashboard.'); }
     return json({ token: await startAdminSession(env, u.email), email: u.email, name: u.name, expiresInSeconds: ADMIN_TTL_S });
   }
   const adm = await adminAuthenticate(req, env); if (!adm) return fail(401, 'unauthorized', 'Please sign in again.');

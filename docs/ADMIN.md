@@ -23,7 +23,7 @@ npx wrangler deploy
 
 ## Where the numbers come from
 
-- **People, plans, revenue:** the Filmroom server (exact). Each account has a registry entry (`usr:<id>` in KV, facts in its metadata) updated at every sign-in and every Dodo webhook. People who signed in before the registry existed are added with **Add earlier sign-ups** at the bottom of the page (run it once; it finds them through their session index, so someone who has not signed in for 30 days is added the next time they sign in). Revenue is the sum of succeeded payments; Dodo's dashboard remains the record for money.
+- **People, plans, revenue:** the Filmroom server (exact). Each account has a registry entry (`usr:<id>` in KV, facts in its metadata) updated at every sign-in and every Dodo webhook. People who signed in before the registry existed are added automatically each time you sign in to the dashboard (and by **Add earlier sign-ups** under the table). It finds them through their session index, so someone who has not signed in for 30 days is added the next time they sign in. The list is eventually consistent: new names can take up to a minute to appear. Revenue is the sum of succeeded payments; Dodo's dashboard remains the record for money.
 - **Visitors, funnel, sources, countries:** Google Analytics (Data API). It only counts people who pressed OK on the analytics notice, so treat it as a lower bound.
 
 ## Connect Google Analytics (one time, ~5 minutes, personal Google account)
