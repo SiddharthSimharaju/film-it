@@ -742,6 +742,14 @@ const hash = async (algo, buf) => btoa(String.fromCharCode(...new Uint8Array(awa
     const c = JSON.parse(localStorage.getItem('filmroom.usage')).device.down; return { pass: win.__dl.length === 1 && c === 1, detail: `${win.__dl.length} download(s), counted ${c}` };
   });
 
+  await boot(); await signIn(); await buy('lifetime');
+  await check('BIG-1', 'A very large photo (about 40 megapixels, more than a browser lets a WebGL canvas hold) is shown whole in the preview, not zoomed in and cropped: the drawing buffer always matches the canvas and the picture keeps its shape', async () => {
+    const W = 7728, H = 5152, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#356'; x.fillRect(0, 0, W, H); x.strokeStyle = '#fff'; x.lineWidth = 30; x.strokeRect(15, 15, W - 30, H - 30);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .5)); await upload([new File([blob], 'huge.jpg', { type: 'image/jpeg' })]); await sleep(1500);
+    const cvE = $$('#cv'), [bw, bh] = win.glBufferSize(), ratio = (cvE.width / cvE.height) / (W / H);
+    return { pass: nPhotos() === 1 && cvE.width === bw && cvE.height === bh && Math.abs(ratio - 1) < 0.005 && cvE.width > 4000, detail: `${nPhotos()} photo; canvas ${cvE.width}x${cvE.height}, drawing buffer ${bw}x${bh}, shape kept ${ratio.toFixed(4)} (1 = exact)` };
+  });
+
   const passed = results.filter(r => r.pass).length;
   document.getElementById('sum').textContent = `${passed} / ${results.length} passed`; document.title = `tests: ${passed}/${results.length} passed`;
   window.__out = results; window.__done = true;

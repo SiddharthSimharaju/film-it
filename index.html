@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-D798hDx3yYFZNJS3rW5dFQ37a31etDC7IRV6Bgrw0iI=' 'sha256-HW+jqELo21OvMq/36tC+dkpyLI/yGI2W/KSjXPUTp7k=' 'sha256-IoU3BCA0f6q/o+rHs3ayG7dyZAZeNd53Jo9cuBo0gfk=' https://accounts.google.com/gsi/client https://www.googletagmanager.com/gtag/js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://accounts.google.com/gsi/ https://filmroom-api.siddharth-simharaju.workers.dev http://localhost:8787 https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-D798hDx3yYFZNJS3rW5dFQ37a31etDC7IRV6Bgrw0iI=' 'sha256-PncyLJxTncv/jBW8t+nHcGsNJABGNG2KOH+XwI0xl5M=' 'sha256-IoU3BCA0f6q/o+rHs3ayG7dyZAZeNd53Jo9cuBo0gfk=' https://accounts.google.com/gsi/client https://www.googletagmanager.com/gtag/js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://accounts.google.com/gsi/ https://filmroom-api.siddharth-simharaju.workers.dev http://localhost:8787 https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin">
 <!-- Clickjacking guard: the page stays hidden unless it is the top window or framed by our own origin. -->
 <style id="antiframe">html{display:none!important}</style>
@@ -997,8 +997,14 @@ async function render() {
     reg = { ...c, scale:1, edit:0 };
   }
   if (fastPreview) reg.scale = Math.min(reg.scale, PREVIEW_PX / Math.max(reg.w, reg.h));          // dragging a slider: draw a lighter preview
-  const cw = Math.max(1, Math.round(reg.w * reg.scale)), ch = Math.max(1, Math.round(reg.h * reg.scale));
+  let cw = Math.max(1, Math.round(reg.w * reg.scale)), ch = Math.max(1, Math.round(reg.h * reg.scale));
   if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; resetPhotoZoom(); }
+  // Browsers cap the size of a WebGL canvas (about 33 megapixels in Chrome). A bigger photo used to be drawn at full size into the smaller buffer, which showed only part of
+  // it (zoomed in and cropped). If the buffer came back smaller than asked for, draw the whole picture a little smaller instead.
+  for (let tries = 0; tries < 4 && (gl.drawingBufferWidth < cw || gl.drawingBufferHeight < ch); tries++) {
+    reg.scale *= Math.min(gl.drawingBufferWidth / cw, gl.drawingBufferHeight / ch) * 0.995;
+    cw = Math.max(1, Math.floor(reg.w * reg.scale)); ch = Math.max(1, Math.floor(reg.h * reg.scale)); cv.width = cw; cv.height = ch;
+  }
   if (t) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); }
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, imgTex);
   const edited = !before;                             // 'Before' skips the look, adjustments and grain but keeps the crop
@@ -1059,6 +1065,7 @@ function applyProposal(prop) {   // accept as far as the proposal stays inside t
   for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; fits(lerpR(cur, prop, m), geo.angle) ? lo = m : hi = m; }
   geo.crop = lerpR(cur, prop, lo);
 }
+function glBufferSize() { return [gl.drawingBufferWidth, gl.drawingBufferHeight]; }          // read by the tests: the browser can give a WebGL canvas a smaller buffer than asked for
 function pageZoom() {                                    // screen px per CSS px (0.9 here, since the whole app is zoomed to 90%)
   const p = document.createElement('div'); p.style.cssText = 'position:absolute;left:0;top:0;width:100px;height:1px;visibility:hidden';
   document.body.appendChild(p); const z = p.getBoundingClientRect().width / 100 || 1; p.remove(); return z;
@@ -2058,7 +2065,7 @@ function pzStart() {
            px:(m.x - c.x - pz.x) / pz.s, py:(m.y - c.y - pz.y) / pz.s };         // the photo point under the fingers, which stays under them
 }
 cv.addEventListener('pointerdown', e => {
-  if (editing || !hasImage) return;
+  if (editing || !hasImage || e.pointerType === 'mouse') return;                 // fingers and pens only: a mouse double-click must not zoom the picture
   pz.pts.set(e.pointerId, { x:e.clientX, y:e.clientY, x0:e.clientX, y0:e.clientY, t:Date.now() }); pzStart();
   try { cv.setPointerCapture(e.pointerId); } catch (err) {}
 });
