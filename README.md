@@ -22,7 +22,7 @@ Give any photo the look of classic Fujifilm, Kodak, Ilford and Polaroid film sto
 
 ## Owner dashboard
 
-[filmroom.in/admin](https://filmroom.in/admin/) is a private dashboard for the owner: sign-ups, the list of people (with CSV download), plans, revenue, and visitors, funnel and sources from Google Analytics. Google sign-in, limited to the emails in the `ADMIN_EMAILS` Worker secret. Setup and protection: [docs/ADMIN.md](docs/ADMIN.md).
+[filmroom.in/admin](https://filmroom.in/admin/) is a private dashboard for the owner: sign-ups, the list of people (with CSV download), growth funnels, revenue and subscriptions read live from Dodo, and visitors, usage and sources read live from Google Analytics. Google sign-in, limited to the emails in the `ADMIN_EMAILS` Worker secret. Setup and protection: [docs/ADMIN.md](docs/ADMIN.md).
 
 ## Plans and payments
 
@@ -54,8 +54,8 @@ Identity, plans, billing and the signed-in Free download count are owned by the 
 
 Tests (all local, no network, no money):
 
-- **Server unit tests (63):** `cd server && npm test`. Webhook signatures, Google token checks, plan rules, webhook handling.
-- **Server end-to-end (54):** with the Worker and `node server/test/mock-dodo.mjs` running, `node server/test/e2e-local.mjs`. The whole purchase, renewal, cancel, refund and delete flow against a mock Dodo.
+- **Server unit tests (67):** `cd server && npm test`. Webhook signatures, Google token checks, plan rules, webhook handling.
+- **Server end-to-end (55):** with the Worker and `node server/test/mock-dodo.mjs` running, `node server/test/e2e-local.mjs`. The whole purchase, renewal, cancel, refund and delete flow against a mock Dodo.
 - **Browser suite (99):** same two processes plus `python3 -m http.server 8731`, then open <http://localhost:8731/tests/run.html> (`?only=ACC-7,SRV-1` runs just those). After editing any inline script, run `python3 tools/update-csp.py` to refresh the content-security policy.
 
 ## Accounts (Google sign-in)

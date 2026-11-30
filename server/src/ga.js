@@ -9,13 +9,12 @@ const enc = s => new TextEncoder().encode(s);
 const b64u = v => btoa(String.fromCharCode(...(typeof v === 'string' ? enc(v) : v))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const pemToDer = pem => Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), c => c.charCodeAt(0));
 
-/** The funnel, in order. Counts are people (active users) who did the thing at least once. */
-export const FUNNEL = [
-  ['page_view', 'Visited'], ['photo_added', 'Added a photo'], ['photo_downloaded', 'Saved a photo'], ['paywall_shown', 'Hit a limit'],
-  ['view_item_list', 'Viewed plans'], ['begin_checkout', 'Started checkout'], ['purchase', 'Paid'],
+/** Every event the dashboard reads, so one query returns them all. People = active users who did it at least once; count = how many times. */
+export const EVENTS = [
+  'page_view', 'photo_added', 'photo_downloaded', 'download_image', 'download_all', 'sign_up', 'paywall_shown', 'view_item_list', 'select_item', 'begin_checkout', 'purchase',
+  'look_selected', 'crop_applied', 'adjustment_used', 'apply_look_to_all', 'compare_before_after', 'upload_rejected', 'install_clicked', 'app_installed',
+  'checkout_returned', 'plan_change', 'subscription_started', 'subscription_renewed', 'subscription_churned', 'refund',
 ];
-const EXTRA_EVENTS = ['sign_up', 'subscription_started', 'subscription_renewed', 'subscription_churned', 'refund'];
-
 let cached = { tok: null, exp: 0, who: '' };
 /** OAuth access token for the service account (a signed JWT exchanged at Google). Cached until shortly before it expires. */
 export async function accessToken(sa, { fetchImpl = fetch, now = Date.now() } = {}) {
@@ -42,28 +41,45 @@ export async function gaOverview(env, days = 30, { fetchImpl = fetch, now = Date
     const run = body => fetchImpl(`${DATA}/properties/${encodeURIComponent(env.GA_PROPERTY_ID)}:runReport`, {
       method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: JSON.stringify({ dateRanges: range, ...body }),
     }).then(async r => { if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error((e.error && e.error.message) || 'Google Analytics said ' + r.status); } return r.json(); });
-    const names = [...FUNNEL.map(f => f[0]), ...EXTRA_EVENTS], M = n => ({ name: n });
-    const [daily, totals, events, channels, countries, devices] = await Promise.all([
+    const M = n => ({ name: n }), top = (metric, limit) => ({ orderBys: [{ metric: { metricName: metric }, desc: true }], limit });
+    const evFilter = values => ({ filter: { fieldName: 'eventName', inListFilter: { values } } });
+    const soft = p => p.catch(() => null);                      // a report that fails (for example a custom dimension that is not registered) must not hide the rest
+    const [daily, totals, events, dailyEv, channels, sources, countries, devices, visitorType, looks, formats, reasons] = await Promise.all([
       run({ dimensions: [M('date')], metrics: ['activeUsers', 'newUsers', 'sessions', 'screenPageViews'].map(M), orderBys: [{ dimension: { dimensionName: 'date' } }] }),
-      run({ metrics: ['activeUsers', 'newUsers', 'sessions', 'screenPageViews', 'engagementRate', 'averageSessionDuration'].map(M) }),
-      run({ dimensions: [M('eventName')], metrics: [M('activeUsers'), M('eventCount')], dimensionFilter: { filter: { fieldName: 'eventName', inListFilter: { values: names } } } }),
-      run({ dimensions: [M('sessionDefaultChannelGroup')], metrics: ['sessions', 'activeUsers'].map(M), orderBys: [{ metric: { metricName: 'sessions' }, desc: true }], limit: 8 }),
-      run({ dimensions: [M('country')], metrics: [M('activeUsers')], orderBys: [{ metric: { metricName: 'activeUsers' }, desc: true }], limit: 8 }),
-      run({ dimensions: [M('deviceCategory')], metrics: [M('activeUsers')], orderBys: [{ metric: { metricName: 'activeUsers' }, desc: true }] }),
+      run({ metrics: ['activeUsers', 'newUsers', 'sessions', 'screenPageViews', 'engagementRate', 'averageSessionDuration', 'active1DayUsers', 'active7DayUsers', 'active28DayUsers'].map(M) }),
+      run({ dimensions: [M('eventName')], metrics: [M('activeUsers'), M('eventCount')], dimensionFilter: evFilter(EVENTS), limit: 100 }),
+      run({ dimensions: [M('date'), M('eventName')], metrics: [M('activeUsers')], dimensionFilter: evFilter(['photo_added', 'photo_downloaded', 'sign_up', 'purchase']), limit: 1000 }),
+      run({ dimensions: [M('sessionDefaultChannelGroup')], metrics: ['sessions', 'activeUsers'].map(M), ...top('sessions', 8) }),
+      soft(run({ dimensions: [M('sessionSourceMedium')], metrics: ['sessions', 'activeUsers'].map(M), ...top('sessions', 10) })),
+      run({ dimensions: [M('country')], metrics: [M('activeUsers')], ...top('activeUsers', 8) }),
+      run({ dimensions: [M('deviceCategory')], metrics: [M('activeUsers')], ...top('activeUsers', 5) }),
+      soft(run({ dimensions: [M('newVsReturning')], metrics: ['activeUsers', 'sessions'].map(M) })),
+      soft(run({ dimensions: [M('customEvent:look')], metrics: [M('eventCount'), M('activeUsers')], dimensionFilter: evFilter(['look_selected']), ...top('eventCount', 10) })),
+      soft(run({ dimensions: [M('customEvent:format')], metrics: [M('eventCount')], dimensionFilter: evFilter(['photo_downloaded']), ...top('eventCount', 6) })),
+      soft(run({ dimensions: [M('customEvent:reason')], metrics: [M('eventCount'), M('activeUsers')], dimensionFilter: evFilter(['paywall_shown']), ...top('eventCount', 8) })),
     ]);
     const byDay = new Map(rowsOf(daily).map(r => [isoDay(r[0]), { visitors: r[1], newVisitors: r[2], sessions: r[3], views: r[4] }]));
-    const series = []; for (let i = days - 1; i >= 0; i--) { const day = istDay(now - i * DAY); series.push({ day, ...(byDay.get(day) || { visitors: 0, newVisitors: 0, sessions: 0, views: 0 }) }); }
-    const t = (totals.rows && totals.rows[0] && totals.rows[0].metricValues.map(m => Number(m.value))) || [0, 0, 0, 0, 0, 0];
-    const ev = new Map(rowsOf(events).map(r => [r[0], { people: r[1], count: r[2] }])), people = n => (ev.get(n) || { people: 0 }).people;
+    const evDay = new Map(); for (const r of rowsOf(dailyEv)) { const k = isoDay(r[0]); (evDay.get(k) || evDay.set(k, {}).get(k))[r[1]] = r[2]; }
+    const series = []; for (let i = days - 1; i >= 0; i--) {
+      const day = istDay(now - i * DAY), e = evDay.get(day) || {};
+      series.push({ day, ...(byDay.get(day) || { visitors: 0, newVisitors: 0, sessions: 0, views: 0 }), uploaders: e.photo_added || 0, downloaders: e.photo_downloaded || 0, signups: e.sign_up || 0, buyers: e.purchase || 0 });
+    }
+    const t = (totals.rows && totals.rows[0] && totals.rows[0].metricValues.map(m => Number(m.value))) || [];
+    const ev = new Map(rowsOf(events).map(r => [r[0], { people: r[1], count: r[2] }]));
+    const rows = rep => (rep ? rowsOf(rep) : null);
     return {
       connected: true,
-      totals: { visitors: t[0], newVisitors: t[1], sessions: t[2], views: t[3], engagementPct: Math.round(t[4] * 1000) / 10, avgSessionSec: Math.round(t[5]) },
+      totals: { visitors: t[0] || 0, newVisitors: t[1] || 0, sessions: t[2] || 0, views: t[3] || 0, engagementPct: Math.round((t[4] || 0) * 1000) / 10, avgSessionSec: Math.round(t[5] || 0), dau: t[6] || 0, wau: t[7] || 0, mau: t[8] || 0 },
       series,
-      funnel: FUNNEL.map(([name, label]) => ({ name, label, people: people(name) })),
-      events: Object.fromEntries(EXTRA_EVENTS.map(n => [n, people(n)])),
+      events: Object.fromEntries(EVENTS.map(n => { const e = ev.get(n) || { people: 0, count: 0 }; return [n, e]; })),
       channels: rowsOf(channels).map(r => ({ name: r[0] || '(none)', sessions: r[1], visitors: r[2] })),
+      sources: (rows(sources) || []).map(r => ({ name: r[0] || '(none)', sessions: r[1], visitors: r[2] })),
       countries: rowsOf(countries).map(r => ({ name: r[0] || '(unknown)', visitors: r[1] })),
       devices: rowsOf(devices).map(r => ({ name: r[0] || '(unknown)', visitors: r[1] })),
+      visitorType: (rows(visitorType) || []).map(r => ({ name: r[0], visitors: r[1], sessions: r[2] })),
+      looks: (rows(looks) || []).filter(r => r[0] && r[0] !== '(not set)').map(r => ({ name: r[0], picks: r[1], people: r[2] })),
+      formats: (rows(formats) || []).filter(r => r[0] && r[0] !== '(not set)').map(r => ({ name: r[0], downloads: r[1] })),
+      paywallReasons: (rows(reasons) || []).filter(r => r[0] && r[0] !== '(not set)').map(r => ({ name: r[0], shown: r[1], people: r[2] })),
     };
   } catch (e) { return { connected: true, error: String(e && e.message || e).slice(0, 300) }; }
 }

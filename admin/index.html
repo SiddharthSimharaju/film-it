@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="only light">
 <title>Filmroom Admin</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="admin.css?v=3">
+<link rel="stylesheet" href="admin.css?v=5">
 </head>
 <body>
 <main id="login" class="login" hidden>
@@ -23,53 +23,48 @@
 </main>
 
 <div id="app" hidden>
-  <header class="top">
-    <div class="brand">Filmroom <span>admin</span></div>
-    <span id="mode" class="pill"></span>
-    <div class="spacer"></div>
-    <span id="updated" class="updated"></span>
-    <select id="days" aria-label="Time range"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select>
-    <button id="refresh" type="button" class="ghost">Refresh</button>
-    <span id="who" class="who"></span>
-    <button id="signout" type="button" class="ghost">Sign out</button>
-  </header>
+  <div class="bar">
+    <header class="top">
+      <div class="brand">Filmroom <span>admin</span></div>
+      <span id="mode" class="pill"></span>
+      <span id="chips" class="chips"></span>
+      <div class="spacer"></div>
+      <span id="updated" class="updated"></span>
+      <select id="days" aria-label="Time range"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select>
+      <button id="refresh" type="button" class="ghost">Refresh</button>
+      <span id="who" class="who"></span>
+      <button id="signout" type="button" class="ghost">Sign out</button>
+    </header>
+    <nav class="nav" aria-label="Sections"><a href="#overview">Overview</a><a href="#funnels">Funnels</a><a href="#revenue">Revenue</a><a href="#usage">Product usage</a><a href="#acquisition">Acquisition</a><a href="#people">People</a></nav>
+  </div>
 
   <div class="wrap">
     <p id="banner" class="banner" hidden></p>
-    <section class="tiles" id="tiles"><p class="skeleton">Loading…</p></section>
+    <section id="overview"><p class="skeleton">Loading…</p></section>
+    <section id="funnels"></section>
+    <section id="revenue"></section>
+    <section id="usage"></section>
+    <section id="acquisition"></section>
 
-    <section class="grid">
-      <article class="card"><h2>New sign-ups per day</h2><div id="c-signups"></div></article>
-      <article class="card"><h2>Total users</h2><div id="c-total"></div></article>
-      <article class="card"><h2>Plans</h2><div id="c-plans"></div></article>
-    </section>
-
-    <section class="grid" id="gagrid">
-      <article class="card" id="k-visitors"><h2>Visitors per day <small>(accepted analytics)</small></h2><div id="c-visitors"></div></article>
-      <article class="card" id="k-funnel"><h2>Where people drop off</h2><div id="c-funnel"></div></article>
-      <article class="card" id="k-channels"><h2>Where visitors come from</h2><div id="c-channels"></div></article>
-      <article class="card" id="k-geo"><h2>Countries and devices</h2><div id="c-geo"></div></article>
-    </section>
-    <section id="gaconnect" class="card connect" hidden>
-      <p><b>Google Analytics is not connected.</b> Connect it to see visitors, the drop-off funnel, traffic sources and countries here (5 minutes, one time).</p>
-      <a href="https://github.com/SiddharthSimharaju/film-it/blob/main/docs/ADMIN.md#connect-google-analytics-one-time-5-minutes-personal-google-account" target="_blank" rel="noopener noreferrer">How to connect</a>
-    </section>
-
-    <section class="card people">
-      <div class="phead">
-        <h2>People who signed up <small id="pcount"></small></h2>
-        <input id="q" type="search" placeholder="Search email or name" aria-label="Search people">
-        <button id="csv" type="button">Download CSV</button>
+    <section id="people" class="sec">
+      <h2 class="sh">People who signed up <small id="pcount"></small></h2>
+      <div class="card people">
+        <div class="phead">
+          <input id="q" type="search" placeholder="Search email or name" aria-label="Search people">
+          <span class="spacer"></span>
+          <button id="csv" type="button">Download CSV</button>
+        </div>
+        <div class="scroll"><table id="ptable"><thead><tr>
+          <th data-k="email">Email</th><th data-k="name" class="hide-s">Name</th><th data-k="joined">Signed up</th><th data-k="lastSignIn" class="hide-s">Last seen</th><th data-k="plan">Plan</th><th data-k="paid" class="r">Paid (₹)</th>
+        </tr></thead><tbody></tbody></table></div>
+        <div class="pfoot">Someone missing? <button id="backfill" type="button" class="link">Add earlier sign-ups</button> <span id="bfmsg"></span></div>
       </div>
-      <div class="scroll"><table id="ptable"><thead><tr>
-        <th data-k="email">Email</th><th data-k="name" class="hide-s">Name</th><th data-k="joined">Signed up</th><th data-k="lastSignIn" class="hide-s">Last seen</th><th data-k="plan">Plan</th><th data-k="paid" class="r">Paid (₹)</th>
-      </tr></thead><tbody></tbody></table></div>
-      <div class="pfoot">Someone missing? <button id="backfill" type="button" class="link">Add earlier sign-ups</button> <span id="bfmsg"></span></div>
     </section>
 
-    <p class="note">Sign-ups, plans and payments are exact (Filmroom server). New sign-ups can take up to a minute to appear in the list. Visitors and the funnel come from Google Analytics and only count people who accepted the analytics notice, so treat them as a lower bound. Dodo's dashboard is the record for money.</p>
+    <section id="sources" class="sec"></section>
+    <p class="note">Everything here is read live each time you refresh: sign-ups from the Filmroom server, payments and subscriptions from Dodo Payments, visitors and in-app behaviour from Google Analytics. Sign-ups, plans and payments are exact. Analytics only counts people who accepted the analytics notice, so visitor and usage numbers are a lower bound.</p>
   </div>
 </div>
-<script src="admin.js?v=3"></script>
+<script src="admin.js?v=5"></script>
 </body>
 </html>

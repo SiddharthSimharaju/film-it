@@ -27,6 +27,9 @@ const mock = http.createServer((req, res) => {
       const s = db.subs[x[1]]; if (!s) return send({}, 404);
       if (req.method === 'PATCH') Object.assign(s, JSON.parse(body)); return send(s);
     }
+    if (req.method === 'GET' && req.url.startsWith('/payments?')) return send({ items: Object.values(db.pays) });                         // list endpoints used by the owner dashboard
+    if (req.method === 'GET' && req.url.startsWith('/subscriptions?')) return send({ items: Object.values(db.subs) });
+    if (req.method === 'GET' && (req.url.startsWith('/refunds?') || req.url.startsWith('/disputes?'))) return send({ items: [] });
     if ((x = m(/^\/payments\/([\w-]+)$/))) return db.pays[x[1]] ? send(db.pays[x[1]]) : send({}, 404);
     if ((x = m(/^\/invoices\/payments\/([\w-]+)$/))) { res.writeHead(200, { 'content-type': 'application/pdf' }); return res.end('%PDF-1.4 mock'); }
     if (m(/^\/customers\/[\w-]+\/customer-portal\/session$/)) return send({ link: 'https://test.customer.dodopayments.com/p/abc' });
@@ -185,6 +188,7 @@ try {
   assert.deepEqual([byId.monthly1.plan, byId.monthly1.status], ['yearly', 'active']); ok("a plan change from Dodo's webhook shows up in the list");
   const ov = (await call('/admin/overview?days=7', { token: adm })).body;
   assert.equal(ov.series.length, 7); assert.equal(ov.totals.users, people.length); assert.equal(ov.ga.connected, false); assert.equal(ov.mode, 'test_mode');
+  assert.equal(ov.dodo.connected, true); assert.equal(ov.dodo.error, undefined); assert.ok(ov.dodo.counts.payments >= 1 && ov.dodo.counts.subscriptions >= 1); assert.deepEqual(ov.sources.map(x => [x.id, x.status]), [['accounts', 'ok'], ['dodo', 'ok'], ['ga', 'off']]); assert.ok(ov.funnels.some(f => f.id === 'journey')); ok('the overview reads payments and subscriptions from Dodo on every call, reports each source, and builds funnels');
   assert.equal(ov.plans.free + ov.plans.monthly + ov.plans.yearly + ov.plans.lifetime, people.length); assert.equal(ov.series[6].signups, ov.totals.newToday); ok('the overview adds up (users, plans, daily sign-ups) and says Google Analytics is not connected yet');
   assert.equal((await call('/admin/backfill', { token: adm, method: 'POST', json: {} })).body.done, true); ok('"add earlier sign-ups" runs');
   await call('/admin/signout', { token: adm, method: 'POST' }); assert.equal((await call('/admin/users', { token: adm })).status, 401); ok('signing out of the dashboard ends that session');

@@ -59,8 +59,12 @@ function fakeGoogle() {
     if (String(url).startsWith('https://oauth2.googleapis.com/token')) return new Response(JSON.stringify({ access_token: 'tok_1', expires_in: 3600 }));
     const b = JSON.parse(init.body), d = (b.dimensions || []).map(x => x.name).join();
     const day = new Date(now + 5.5 * 3600000).toISOString().slice(0, 10).replace(/-/g, '');
-    const out = { date: rep([[[day], [12, 9, 14, 30]]]), '': rep([[[], [12, 9, 14, 30, 0.61, 42.4]]]), eventName: rep([[['page_view'], [12, 40]], [['photo_added'], [6, 9]], [['purchase'], [1, 1]], [['sign_up'], [2, 2]]]),
-      sessionDefaultChannelGroup: rep([[['Direct'], [10, 8]], [['Organic Social'], [4, 4]]]), country: rep([[['India'], [11]]]), deviceCategory: rep([[['mobile'], [9]], [['desktop'], [3]]]) }[d];
+    const out = { date: rep([[[day], [12, 9, 14, 30]]]), '': rep([[[], [12, 9, 14, 30, 0.61, 42.4, 3, 8, 20]]]),
+      eventName: rep([[['page_view'], [12, 40]], [['photo_added'], [6, 9]], [['purchase'], [1, 1]], [['sign_up'], [2, 2]]]),
+      'date,eventName': rep([[[day, 'photo_added'], [6]], [[day, 'sign_up'], [2]]]),
+      sessionDefaultChannelGroup: rep([[['Direct'], [10, 8]], [['Organic Social'], [4, 4]]]), sessionSourceMedium: rep([[['(direct) / (none)'], [10, 8]]]),
+      country: rep([[['India'], [11]]]), deviceCategory: rep([[['mobile'], [9]], [['desktop'], [3]]]), newVsReturning: rep([[['new'], [9, 10]], [['returning'], [3, 4]]]),
+      'customEvent:look': rep([[['PROV'], [7, 4]], [['(not set)'], [1, 1]]]), 'customEvent:format': rep([[['jpg'], [5]]]), 'customEvent:reason': rep([[['downloads'], [3, 2]]]) }[d];
     return new Response(JSON.stringify(out));
   };
   return { fetchImpl, calls };
@@ -80,10 +84,12 @@ test('ga: signs a valid RS256 token for the service account and turns the report
   assert.equal(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', kp.publicKey, Buffer.from(sig, 'base64url'), new TextEncoder().encode(h + '.' + c)), true, 'the JWT is signed with the key from the secret');
   assert.ok(calls.filter(x => x.url.includes('/properties/123:runReport')).every(x => x.init.headers.authorization === 'Bearer tok_1'));
   assert.equal(r.connected, true); assert.equal(r.error, undefined);
-  assert.deepEqual([r.totals.visitors, r.totals.newVisitors, r.totals.sessions, r.totals.engagementPct, r.totals.avgSessionSec], [12, 9, 14, 61, 42]);
-  assert.equal(r.series.length, 7); assert.equal(r.series[6].visitors, 12); assert.equal(r.series[0].visitors, 0);
-  assert.deepEqual(r.funnel.map(f => f.people), [12, 6, 0, 0, 0, 0, 1]); assert.equal(r.events.sign_up, 2);
-  assert.deepEqual(r.channels[0], { name: 'Direct', sessions: 10, visitors: 8 }); assert.equal(r.countries[0].name, 'India'); assert.equal(r.devices.length, 2);
+  assert.deepEqual([r.totals.visitors, r.totals.newVisitors, r.totals.sessions, r.totals.engagementPct, r.totals.avgSessionSec, r.totals.dau, r.totals.wau, r.totals.mau], [12, 9, 14, 61, 42, 3, 8, 20]);
+  assert.equal(r.series.length, 7); assert.equal(r.series[6].visitors, 12); assert.equal(r.series[0].visitors, 0); assert.deepEqual([r.series[6].uploaders, r.series[6].signups, r.series[6].buyers], [6, 2, 0]);
+  assert.deepEqual([r.events.page_view.people, r.events.photo_added.people, r.events.purchase.people, r.events.sign_up.count, r.events.begin_checkout.people], [12, 6, 1, 2, 0]);
+  assert.deepEqual(r.channels[0], { name: 'Direct', sessions: 10, visitors: 8 }); assert.equal(r.countries[0].name, 'India'); assert.equal(r.devices.length, 2); assert.equal(r.sources[0].name, '(direct) / (none)');
+  assert.deepEqual(r.visitorType.map(v => v.name), ['new', 'returning']); assert.deepEqual(r.looks, [{ name: 'PROV', picks: 7, people: 4 }], '(not set) is dropped');
+  assert.deepEqual(r.formats, [{ name: 'jpg', downloads: 5 }]); assert.deepEqual(r.paywallReasons, [{ name: 'downloads', shown: 3, people: 2 }]);
 });
 
 test('ga: a Google error is reported, not thrown, and the access token is cached between calls', async () => {
@@ -91,4 +97,47 @@ test('ga: a Google error is reported, not thrown, and the access token is cached
   const r = await gaOverview({ GA_SERVICE_ACCOUNT: SA.replace('dash@', 'other@'), GA_PROPERTY_ID: '1' }, 7, { fetchImpl: bad, now }); assert.equal(r.connected, true); assert.match(r.error, /refused/);
   let n = 0; const f = async () => { n++; return new Response(JSON.stringify({ access_token: 'x', expires_in: 3600 })); };
   const sa = JSON.parse(SA); sa.client_email = 'cache@x.iam.gserviceaccount.com'; await accessToken(sa, { fetchImpl: f, now }); await accessToken(sa, { fetchImpl: f, now: now + 1000 }); assert.equal(n, 1);
+});
+
+test('ga: a report that fails (for example an unregistered custom dimension) leaves the rest of the dashboard working', async () => {
+  const { fetchImpl } = fakeGoogle();
+  const f = async (url, init) => (init && init.body && String(init.body).includes('customEvent:look') ? new Response('{"error":{"message":"bad dim"}}', { status: 400 }) : fetchImpl(url, init));
+  const r = await gaOverview({ GA_SERVICE_ACCOUNT: SA, GA_PROPERTY_ID: '123' }, 7, { fetchImpl: f, now }); assert.equal(r.error, undefined); assert.deepEqual(r.looks, []); assert.equal(r.totals.visitors, 12);
+});
+
+// ---------- Dodo statistics ----------
+import { summarizeDodo, dodoOverview } from '../src/dodo-stats.js';
+import { buildFunnels, adoption } from '../src/funnels.js';
+const ENV = { PRODUCT_MONTHLY: 'pdt_m', PRODUCT_YEARLY: 'pdt_y', PRODUCT_LIFETIME: 'pdt_l' };
+const iso = d => new Date(now - d * DAY).toISOString();
+const pay = (id, daysAgo, amt, over = {}) => ({ payment_id: id, status: 'succeeded', total_amount: amt * 100, currency: 'INR', created_at: iso(daysAgo), charge_type: 'new', customer: { customer_id: 'c_' + id }, metadata: { plan: 'monthly' }, ...over });
+const sub = (id, status, product, over = {}) => ({ subscription_id: id, status, product_id: product, created_at: iso(5), next_billing_date: new Date(now + 10 * DAY).toISOString(), cancel_at_next_billing_date: false, cancelled_at: null, ...over });
+
+test('dodo: summarizeDodo adds up revenue, payment health, refunds, subscriptions, MRR and churn', () => {
+  const d = summarizeDodo({
+    payments: [pay('a', 0, 149), pay('b', 2, 1499, { metadata: { plan: 'yearly' } }), pay('b2', 3, 149, { customer: { customer_id: 'c_b' }, charge_type: 'renewal' }), pay('f', 1, 149, { status: 'failed' }), pay('old', 90, 3499, { metadata: { plan: 'lifetime' } })],
+    subs: [sub('s1', 'active', 'pdt_m'), sub('s2', 'active', 'pdt_y', { cancel_at_next_billing_date: true }), sub('s3', 'on_hold', 'pdt_m'), sub('s4', 'cancelled', 'pdt_m', { cancelled_at: iso(4) })],
+    refunds: [{ refund_id: 'r1', created_at: iso(1), amount: 14900, status: 'succeeded' }], disputes: [{ created_at: iso(2) }, { created_at: iso(200) }],
+  }, ENV, now, 30), t = d.totals;
+  assert.deepEqual([t.revenue, t.revenueAll, t.payments, t.failed, t.successRatePct], [149 + 1499 + 149, 149 + 1499 + 149 + 3499, 3, 1, 75]);
+  assert.deepEqual([t.refunds, t.refunded, t.disputes], [1, 149, 1]); assert.deepEqual([t.customers, t.customersPeriod, t.repeatCustomers], [3, 2, 1]);
+  assert.deepEqual([t.activeSubs, t.cancelling, t.atRisk, t.churned, t.newSubs], [2, 1, 1, 1, 4]); assert.equal(t.mrr, Math.round(149 + 1499 / 12));
+  assert.deepEqual([t.upcomingN, t.upcoming], [1, 149]); assert.deepEqual(d.kinds, { new: 2, renewal: 1, plan_change: 0, other: 0 }); assert.equal(d.byPlan.yearly, 1499);
+  assert.equal(d.series.length, 30); assert.equal(d.series[29].revenue, 149); assert.deepEqual(d.subPlan, { monthly: 1, yearly: 1 });
+});
+test('dodo: no data, and a Dodo failure, are reported without throwing', async () => {
+  assert.equal(summarizeDodo({ payments: [], subs: [], refunds: [], disputes: [] }, ENV, now, 7).totals.successRatePct, null);
+  assert.deepEqual(await dodoOverview({}, 7), { connected: false });
+  const boom = async () => { throw Object.assign(new Error('x'), { status: 502 }); };
+  const r = await dodoOverview({ DODO_API_KEY: 'k' }, 7, now, boom); assert.equal(r.connected, true); assert.match(r.error, /502/);
+  const ok = await dodoOverview({ DODO_API_KEY: 'k', ...ENV }, 7, now, async (e, path) => ({ items: path === '/payments' ? [pay('a', 0, 149)] : [], truncated: false })); assert.deepEqual([ok.counts.payments, ok.totals.revenue], [1, 149]);
+});
+test('funnels: built from analytics, server sign-ups and Dodo payments; absent sources are left out, nothing divides by zero', () => {
+  const ga = { events: Object.fromEntries(['page_view', 'photo_added', 'photo_downloaded', 'paywall_shown', 'view_item_list', 'select_item', 'begin_checkout', 'purchase', 'install_clicked', 'app_installed', 'look_selected'].map((n, i) => [n, { people: 100 - i * 10, count: 1 }])) };
+  const summary = { series: [{ signups: 3 }, { signups: 2 }] }, dodo = { totals: { customersPeriod: 4, customers: 6, activeSubs: 3, repeatCustomers: 1, cancelling: 1, churned: 0 } };
+  const f = Object.fromEntries(buildFunnels({ ga, dodo, summary }).map(x => [x.id, x]));
+  assert.deepEqual(f.journey.steps.map(s => [s.label, s.people, s.src]), [['Visited', 100, 'ga'], ['Added a photo', 90, 'ga'], ['Saved a photo', 80, 'ga'], ['Signed up', 5, 'server'], ['Paid', 4, 'dodo']]);
+  assert.deepEqual(f.upgrade.steps.at(-1), { label: 'Paid', people: 4, src: 'dodo' }); assert.equal(f.subscribers.steps[1].people, 3); assert.ok(f.install);
+  const only = buildFunnels({ ga: { connected: false }, dodo: null, summary }); assert.deepEqual(only.map(x => x.id), ['journey']); assert.deepEqual(only[0].steps.map(s => s.label), ['Signed up', 'Paid']);
+  assert.equal(adoption({ connected: false }), null); assert.equal(adoption({ events: {} }).items[0].pct, null); assert.equal(adoption(ga).items[0].pct, 100 * 0 + Math.round((ga.events.look_selected.people / 90) * 1000) / 10);
 });

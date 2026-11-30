@@ -8,6 +8,8 @@ import { processEvent } from './webhook.js';
 import { CID_RE, sendGa } from './analytics.js';
 import { isAdminEmail, summarize, userMeta, userRow } from './admin.js';
 import { gaOverview } from './ga.js';
+import { dodoOverview } from './dodo-stats.js';
+import { adoption, buildFunnels } from './funnels.js';
 export { Account } from './account.js';
 
 const SESSION_TTL_S = 30 * 86400;
@@ -258,8 +260,16 @@ async function adminRoute(req, env, url) {
   if (key === 'POST /admin/signout') { await env.KV.delete(`adm:${adm.hash}`); return json({ ok: true }); }
   if (key === 'GET /admin/overview') {
     const days = Math.min(365, Math.max(7, parseInt(url.searchParams.get('days'), 10) || 30)), now = Date.now();
-    const [users, ga] = await Promise.all([listUsers(env), gaOverview(env, days)]);
-    return json({ mode: env.DODO_ENV || 'test_mode', days, generatedAt: now, signedInAs: adm.email, ...summarize(users, now, days), ga });
+    const timed = async fn => { const t0 = Date.now(); const value = await fn(); return { value, ms: Date.now() - t0 }; };
+    const [u, g, d] = await Promise.all([timed(() => listUsers(env)), timed(() => gaOverview(env, days)), timed(() => dodoOverview(env, days, now))]);
+    const summary = summarize(u.value, now, days), ga = g.value, dodo = d.value;
+    const src = (id, name, v, ms, okNote) => ({ id, name, ms, status: !v.connected ? 'off' : v.error ? 'error' : 'ok', note: !v.connected ? (v.error || 'Not connected') : v.error || okNote });
+    const sources = [
+      { id: 'accounts', name: 'Filmroom accounts', ms: u.ms, status: 'ok', note: u.value.length + ' accounts' },
+      src('dodo', 'Dodo Payments', dodo, d.ms, dodo.counts ? `${dodo.counts.payments} payments, ${dodo.counts.subscriptions} subscriptions${dodo.truncated ? ' (first pages only)' : ''}` : ''),
+      src('ga', 'Google Analytics', ga, g.ms, 'visitors and in-app events'),
+    ];
+    return json({ mode: env.DODO_ENV || 'test_mode', days, generatedAt: now, signedInAs: adm.email, ...summary, ga, dodo, sources, funnels: buildFunnels({ ga, dodo, summary }), adoption: adoption(ga) });
   }
   if (key === 'GET /admin/users') {
     const users = (await listUsers(env)).map(u => userRow(u.id, u)).sort((a, b) => (b.joined || 0) - (a.joined || 0));

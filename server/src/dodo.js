@@ -42,3 +42,16 @@ export async function verifyWebhook(secret, rawBody, headers, now = Date.now()) 
     return false;
   } catch { return false; }
 }
+
+/** Read-only paging through one of Dodo's list endpoints (newest first, 100 per page). Used by the owner dashboard. */
+export async function listAll(env, path, params = {}, maxPages = 5) {
+  const out = []; let truncated = false;
+  for (let page = 0; page < maxPages; page++) {
+    const q = new URLSearchParams({ page_size: '100', page_number: String(page), ...params });
+    const r = await call(env, 'GET', `${path}?${q}`);
+    const items = Array.isArray(r) ? r : (r && r.items) || [];
+    out.push(...items);
+    if (items.length < 100) return { items: out, truncated };
+  }
+  return { items: out, truncated: true };
+}
