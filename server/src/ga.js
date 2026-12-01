@@ -28,7 +28,7 @@ export async function accessToken(sa, { fetchImpl = fetch, now = Date.now() } = 
   const j = await r.json(); cached = { tok: j.access_token, exp: now + (j.expires_in || 3600) * 1000, who: sa.client_email }; return cached.tok;
 }
 
-const rowsOf = rep => (rep.rows || []).map(r => [...r.dimensionValues.map(d => d.value), ...r.metricValues.map(m => Number(m.value))]);   // [dimension values..., metric values...]
+const rowsOf = rep => (rep.rows || []).map(r => [...(r.dimensionValues || []).map(d => d.value), ...(r.metricValues || []).map(m => Number(m.value))]);   // [dimension values..., metric values...]
 const isoDay = s => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}`;
 
 const clean = rows => (rows || []).filter(r => r[0] && r[0] !== '(not set)');

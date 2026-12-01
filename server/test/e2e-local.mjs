@@ -9,13 +9,20 @@ const SECRET_B64 = 'bG9jYWxfdGVzdF9zZWNyZXRfMTIzNDU2Nzg5MDEyMzQ1';              
 const PROD = { monthly: 'pdt_0NsmAclo8rlbC3hkeYMhj', yearly: 'pdt_0NsmAcmhJy3KawECCqtXj', lifetime: 'pdt_0NsmAcoihd3lDphUHZFfX' };
 
 // ---------- mock Dodo ----------
-const db = { subs: {}, pays: {}, calls: [] };
+const db = { subs: {}, pays: {}, calls: [], discounts: {} };
 const mock = http.createServer((req, res) => {
   let body = ''; req.on('data', c => body += c); req.on('end', () => {
     const send = (o, s = 200) => { res.writeHead(s, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
     const m = p => req.url.match(p); db.calls.push(`${req.method} ${req.url}`);
     if (req.headers.authorization !== 'Bearer dummy_local_key') return send({ error: 'auth' }, 401);
-    if (req.method === 'POST' && req.url === '/checkouts') { const b = JSON.parse(body); db.lastCheckout = b; return send({ session_id: 'cks_1', checkout_url: 'https://test.checkout.dodopayments.com/session/cks_1' }); }
+    if (req.method === 'POST' && req.url === '/checkouts') {
+      const b = JSON.parse(body), code = b.discount_codes && b.discount_codes[0];
+      if (code === 'BADCODE') return send({ error: "Discount code doesn't exist" }, 404);                                                  // what Dodo answers for an unknown code
+      if (code === 'FREEMONTH' && b.product_cart[0].product_id !== PROD.monthly) return send({ error: 'not applicable to the selected products' }, 422);
+      db.lastCheckout = b; return send({ session_id: 'cks_1', checkout_url: 'https://test.checkout.dodopayments.com/session/cks_1' });
+    }
+    if (req.method === 'GET' && req.url.startsWith('/discounts/code/')) { const d = db.discounts[decodeURIComponent(req.url.split('/').pop())]; return d ? send(d) : send({ error: 'nope' }, 404); }
+    if (req.method === 'POST' && req.url === '/discounts') { const b = JSON.parse(body); db.lastDiscount = b; db.discounts[b.code] = { discount_id: 'dsc_' + b.code, code: b.code, amount: b.amount, subscription_cycles: b.subscription_cycles, restricted_to: b.restricted_to, times_used: 0 }; return send(db.discounts[b.code]); }
     let x;
     if ((x = m(/^\/subscriptions\/([\w-]+)\/change-plan(\/preview|\/scheduled)?$/))) {
       const s = db.subs[x[1]]; if (!s) return send({}, 404);
@@ -174,6 +181,14 @@ try {
   await webhook('payment.succeeded', { payment_id: 'pay_GB1' }); await webhook('subscription.active', { subscription_id: 'sub_GB' });
   assert.equal((await call('/me', { token: tb })).body.account.plan, 'monthly'); assert.equal(gaLog.length, before); ok('a visitor who declined analytics gets their plan and sends Google nothing');
 
+  // ---- coupons: the code goes to Dodo, and Dodo's answer decides ----
+  const tc = await login('coupon-tester', 'tester@example.com');
+  r = await call('/checkout', { token: tc, method: 'POST', json: { plan: 'monthly', coupon: 'freemonth' } }); assert.equal(r.status, 200);
+  assert.deepEqual(db.lastCheckout.discount_codes, ['FREEMONTH']); assert.equal(db.lastCheckout.product_cart[0].product_id, PROD.monthly); ok('a coupon is sent to Dodo (upper-cased) with the checkout, and the plan and price still come from the server');
+  r = await call('/checkout', { token: tc, method: 'POST', json: { plan: 'monthly' } }); assert.equal(r.status, 200); assert.equal(db.lastCheckout.discount_codes, undefined); ok('without a coupon nothing extra is sent');
+  r = await call('/checkout', { token: tc, method: 'POST', json: { plan: 'monthly', coupon: 'BADCODE' } }); assert.equal(r.status, 400); assert.equal(r.body.error, 'bad_coupon'); ok("a code Dodo doesn't know is refused with a plain message");
+  r = await call('/checkout', { token: tc, method: 'POST', json: { plan: 'yearly', coupon: 'FREEMONTH' } }); assert.equal(r.status, 400); assert.match(r.body.message, /plan/); ok('FREEMONTH on the Yearly plan is refused (it only applies to Monthly)');
+  for (const bad of ['a', 'x'.repeat(41), 'BAD CODE', '<script>', ['FREEMONTH'], { c: 1 }]) assert.equal((await call('/checkout', { token: tc, method: 'POST', json: { plan: 'monthly', coupon: bad } })).status, 400); ok('malformed codes never reach Dodo');
   // ---- owner dashboard: who can open it, and what it shows ----
   const adminLogin = async email => (await fetch(API + '/dev/admin-login', { method: 'POST', body: JSON.stringify({ email }) }));
   assert.equal((await adminLogin('stranger@example.com')).status, 403); ok('an email that is not on the ADMIN_EMAILS list cannot get an admin session');
@@ -193,6 +208,9 @@ try {
   const lv = (await call('/admin/overview?days=7&mode=live_mode', { token: adm })).body;
   assert.equal(lv.mode, 'live_mode'); assert.equal(lv.siteMode, 'test_mode'); assert.equal(lv.totals.users, 0); assert.equal(lv.dodo.connected, false); assert.match(lv.sources.find(x => x.id === 'dodo').note, /live/i);
   assert.equal((await call('/admin/users?mode=live_mode', { token: adm })).body.users.length, 0); assert.equal((await call('/admin/overview?days=7&mode=bogus', { token: adm })).body.mode, 'test_mode'); ok('the Test / Live switch shows live data separately: empty (and Dodo not connected) until the site goes live; a bad mode falls back to the site mode');
+  r = await call('/admin/coupons', { token: adm, method: 'POST', json: {} }); assert.equal(r.body.coupons[0].status, 'created'); assert.equal(db.lastDiscount.amount, 10000); assert.equal(db.lastDiscount.subscription_cycles, 1); assert.deepEqual(db.lastDiscount.restricted_to, [PROD.monthly]); assert.equal(db.lastDiscount.per_customer_usage_limit, 1);
+  r = await call('/admin/coupons', { token: adm, method: 'POST', json: {} }); assert.equal(r.body.coupons[0].status, 'exists'); ok('the owner endpoint creates FREEMONTH in Dodo (100% off, first month only, Monthly only, once per customer) and leaves it alone the next time');
+  assert.equal((await call('/admin/coupons', { method: 'POST', json: {} })).status, 401); assert.equal((await call('/admin/coupons', { token: tc, method: 'POST', json: {} })).status, 401); ok('only the owner can run it');
   assert.equal((await call('/admin/backfill', { token: adm, method: 'POST', json: {} })).body.done, true); ok('"add earlier sign-ups" runs');
   await call('/admin/signout', { token: adm, method: 'POST' }); assert.equal((await call('/admin/users', { token: adm })).status, 401); ok('signing out of the dashboard ends that session');
 

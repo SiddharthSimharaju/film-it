@@ -55,3 +55,6 @@ export async function listAll(env, path, params = {}, maxPages = 5) {
   }
   return { items: out, truncated: true };
 }
+
+export const getDiscountByCode = (env, code) => call(env, 'GET', `/discounts/code/${encodeURIComponent(code)}`);
+export const createDiscount = (env, body) => call(env, 'POST', '/discounts', body);

@@ -14,3 +14,10 @@ export function planForProduct(env, productId) {
   for (const [plan, id] of Object.entries(productIds(env))) if (id && id === productId) return plan;
   return null;
 }
+
+// Coupons we run. They are created in Dodo (POST /admin/coupons, or the dashboard); at checkout Dodo itself decides whether a code is valid for the plan,
+// so this list is only what the owner endpoint makes sure exists. `percent` is of the first `cycles` billing cycles; `plans` are the plans it applies to.
+export const COUPONS = [
+  { code: 'FREEMONTH', name: 'Tester: first month free', percent: 100, cycles: 1, plans: ['monthly'], perCustomer: 1 },
+];
+export const COUPON_RE = /^[A-Za-z0-9_-]{3,40}$/;

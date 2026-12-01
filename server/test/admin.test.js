@@ -153,3 +153,14 @@ test('ga: film looks are merged and ranked from most to least used; usage falls 
   const u = usageOf(ev, null, [[3, 4]], null, null, null);
   assert.deepEqual([u.photosAdded, u.photosAddedExact, u.uploadBatches, u.photosPerSession, u.batchesPerSession, u.photosSaved, u.savedPerPerson, u.lockedPicks], [null, false, 6, null, 2, 8, 4, 0]);
 });
+
+test('ga: reports without dimensions (Google leaves dimensionValues out) and empty reports do not crash the reader', async () => {
+  const noDims = (rows) => ({ rows: rows.map(m => ({ metricValues: m.map(value => ({ value: String(value) })) })) });      // the real shape of a metrics-only report
+  const { fetchImpl } = fakeGoogle();
+  const f = async (url, init) => {
+    if (init && init.body && !String(url).includes('oauth2')) { const b = JSON.parse(init.body), d = (b.dimensions || []).map(x => x.name).join(); if (!d && b.metrics[0].name === 'customEvent:photos') return new Response(JSON.stringify(noDims([[30]]))); if (!d && b.metrics[0].name === 'sessions') return new Response(JSON.stringify(noDims([[5, 4]]))); if (b.dimensions && b.dimensions[0].name === 'customEvent:control') return new Response('{}'); }
+    return fetchImpl(url, init);
+  };
+  const r = await gaOverview({ GA_SERVICE_ACCOUNT: SA, GA_PROPERTY_ID: '123' }, 7, { fetchImpl: f, now });
+  assert.equal(r.error, undefined); assert.deepEqual([r.usage.photosAdded, r.usage.uploadSessions, r.usage.photosPerSession], [30, 5, 6]); assert.deepEqual(r.usage.controls, []);
+});

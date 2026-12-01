@@ -2,7 +2,7 @@
 // Browser -> this Worker (Authorization: Bearer <session>) -> Dodo Payments. Dodo -> /webhooks/dodo is the ONLY thing that grants a plan.
 import * as dodo from './dodo.js';
 import { googleKeys, verifyGoogleToken } from './google.js';
-import { PLANS, productIds } from './plans.js';
+import { COUPONS, COUPON_RE, PLANS, productIds } from './plans.js';
 import { subFromDodo } from './entitlement.js';
 import { processEvent } from './webhook.js';
 import { CID_RE, sendGa } from './analytics.js';
@@ -126,8 +126,10 @@ const routes = {
 
   'POST /checkout': async (req, env, a) => {
     if (await limited(env, 'RL', 'co:' + a.sub)) return fail(429, 'rate_limited', 'Too many attempts. Try again in a minute.');
-    const { plan } = await readJson(req);
+    const { plan, coupon } = await readJson(req);
     if (typeof plan !== 'string' || !Object.hasOwn(PLANS, plan)) return fail(400, 'bad_plan', 'Unknown plan.');
+    const code = coupon == null || coupon === '' ? null : typeof coupon === 'string' ? coupon.trim() : '!';        // anything but a string is refused below
+    if (code !== null && !COUPON_RE.test(code)) return fail(400, 'bad_coupon', "That coupon code isn't valid.");
     const productId = productIds(env)[plan]; if (!productId) return fail(500, 'not_configured', 'This plan is not available right now.');
     const acct = accountFor(env)(a.sub), v = await acct.view();
     if (v.plan === 'lifetime') return fail(409, 'already_lifetime', 'You already have Lifetime access.');
@@ -137,11 +139,16 @@ const routes = {
         product_cart: [{ product_id: productId, quantity: 1 }],
         customer: { email: v.profile.email, name: v.profile.name },
         metadata: { sub: a.sub, plan },
+        ...(code ? { discount_codes: [code.toUpperCase()] } : {}),           // Dodo checks the code against the plan and refuses a wrong or unknown one
         return_url: `${env.SITE_URL}/?checkout=done`,
       });
       if (!s.checkout_url || !/^https:\/\/(test\.)?checkout\.dodopayments\.com\//.test(s.checkout_url)) return fail(502, 'payment_provider', 'The payment provider did not return a checkout page.');
       return json({ url: s.checkout_url });
-    } catch (e) { console.error('checkout failed', e.status, e.body); return dodoErr(e); }
+    } catch (e) {
+      console.error('checkout failed', e.status, e.body);
+      if (code && e instanceof dodo.DodoError && (e.status === 404 || e.status === 422)) return fail(400, 'bad_coupon', plan === 'monthly' ? "That coupon code isn't valid." : "That coupon code doesn't apply to this plan.");
+      return dodoErr(e);
+    }
   },
 
   'POST /billing/cancel': (req, env, a) => setCancel(env, a, true),
@@ -297,6 +304,19 @@ async function adminRoute(req, env, url) {
   if (key === 'GET /admin/users') {
     const mode = pickMode(url, env), users = (await listUsers(env, mode)).map(u => userRow(u.id, u)).sort((a, b) => (b.joined || 0) - (a.joined || 0));
     return json({ mode, users });
+  }
+  // Makes sure the coupons in plans.js (COUPONS) exist in Dodo for the mode the site runs in. Safe to call again: existing ones are left alone.
+  if (key === 'POST /admin/coupons') {
+    const out = [], ids = productIds(env);
+    for (const c of COUPONS) {
+      try { const d = await dodo.getDiscountByCode(env, c.code); out.push({ code: c.code, status: 'exists', discountId: d.discount_id, percent: d.amount / 100, cycles: d.subscription_cycles || null, restrictedTo: d.restricted_to, usedTimes: d.times_used }); continue; }
+      catch (e) { if (!(e instanceof dodo.DodoError) || e.status !== 404) { out.push({ code: c.code, status: 'error', error: String(e.status || e.message) }); continue; } }
+      try {
+        const d = await dodo.createDiscount(env, { code: c.code, name: c.name, type: 'percentage', amount: c.percent * 100, subscription_cycles: c.cycles, restricted_to: c.plans.map(p => ids[p]).filter(Boolean), per_customer_usage_limit: c.perCustomer });
+        out.push({ code: c.code, status: 'created', discountId: d.discount_id, percent: d.amount / 100, cycles: d.subscription_cycles || null, restrictedTo: d.restricted_to });
+      } catch (e) { out.push({ code: c.code, status: 'error', error: String(e.status || e.message) }); }
+    }
+    return json({ mode: env.DODO_ENV || 'test_mode', coupons: out });
   }
   // After go-live: bring every test-mode sign-up over (see seedFromTest). Call again with `cursor` until `done`.
   if (key === 'POST /admin/migrate-test') {

@@ -8,3 +8,8 @@ GA_MEASUREMENT_ID=G-TEST000000
 GA_ENDPOINT=http://localhost:8798/mp/collect
 ALLOWED_ORIGINS=https://filmroom.in,http://localhost:8731,http://localhost:8787
 ADMIN_EMAILS=admin@example.com
+# local tests always run in Dodo TEST mode with the TEST product ids, whatever wrangler.jsonc says (the deployed site is live)
+DODO_ENV=test_mode
+PRODUCT_MONTHLY=pdt_0NsmAclo8rlbC3hkeYMhj
+PRODUCT_YEARLY=pdt_0NsmAcmhJy3KawECCqtXj
+PRODUCT_LIFETIME=pdt_0NsmAcoihd3lDphUHZFfX

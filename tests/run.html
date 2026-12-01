@@ -230,6 +230,16 @@ const hash = async (algo, buf) => btoa(String.fromCharCode(...new Uint8Array(awa
     const summary = $$('.sum').textContent; $$('#pay').click(); await until(() => went, 5000);
     return { pass: /Pro Yearly/.test(summary) && /1,499/.test(summary) && JSON.stringify(asked) === '{"plan":"yearly"}' && /^https:\/\/test\.checkout\.dodopayments\.com\//.test(went), detail: `asked ${JSON.stringify(asked)} -> ${went}` };
   });
+  await check('CPN-1', 'Coupon: the order screen offers a "Have a coupon code?" link that opens a code field; the code is sent with the checkout request, a malformed code is refused on the spot without asking the server, and with no code nothing extra is sent', async () => {
+    let went = null, calls = []; win.navigateTo = u => { went = u; }; const prev = win.api; win.api = (path, o) => { if (path === '/checkout') calls.push(o && o.json); return prev(path, o); };
+    win.openPlans(); await until(() => $$('[data-plan=monthly]'), 2000); $$('[data-plan=monthly]').click(); await until(() => $$('#pay'), 2000);
+    const hiddenAtFirst = !!$$('#coupon') && !$$('#coupon').classList.contains('open'); $$('[data-coupon-toggle]').click(); await sleep(100);
+    const opened = $$('#coupon').classList.contains('open') && getComputedStyle($$('#couponin')).display !== 'none';
+    $$('#couponin').value = 'bad code!'; $$('#pay').click(); await sleep(300); const refused = /isn't valid/.test($$('#couponmsg').textContent) && calls.length === 0;
+    $$('#couponin').value = 'freemonth'; $$('#pay').click(); await until(() => went, 5000);
+    win.api = prev; win.navigateTo = () => {};
+    return { pass: hiddenAtFirst && opened && refused && calls.length === 1 && JSON.stringify(calls[0]) === '{"plan":"monthly","coupon":"freemonth"}' && /checkout\.dodopayments\.com/.test(went), detail: `field hidden until asked ${hiddenAtFirst}, opens ${opened}; malformed code refused locally ${refused}; sent ${JSON.stringify(calls)}` };
+  });
   await boot(); await signIn(); await buy('monthly');
   await check('PAY-2', 'A Monthly subscriber can switch to Yearly: the price comes from Dodo, and the plan changes once Dodo confirms', async () => {
     win.openPlans(); await until(() => $$('[data-switch=yearly]'), 2000); const noBuy = !$$('[data-plan=yearly]'); $$('[data-switch=yearly]').click();

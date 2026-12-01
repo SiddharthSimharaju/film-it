@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-D798hDx3yYFZNJS3rW5dFQ37a31etDC7IRV6Bgrw0iI=' 'sha256-PncyLJxTncv/jBW8t+nHcGsNJABGNG2KOH+XwI0xl5M=' 'sha256-IoU3BCA0f6q/o+rHs3ayG7dyZAZeNd53Jo9cuBo0gfk=' https://accounts.google.com/gsi/client https://www.googletagmanager.com/gtag/js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://accounts.google.com/gsi/ https://filmroom-api.siddharth-simharaju.workers.dev http://localhost:8787 https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-D798hDx3yYFZNJS3rW5dFQ37a31etDC7IRV6Bgrw0iI=' 'sha256-DsfgjVVCDfYPKDeXU8Je4PHnJa5YyFd75EY2v1gckrU=' 'sha256-IoU3BCA0f6q/o+rHs3ayG7dyZAZeNd53Jo9cuBo0gfk=' https://accounts.google.com/gsi/client https://www.googletagmanager.com/gtag/js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://accounts.google.com/gsi/ https://filmroom-api.siddharth-simharaju.workers.dev http://localhost:8787 https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin">
 <!-- Clickjacking guard: the page stays hidden unless it is the top window or framed by our own origin. -->
 <style id="antiframe">html{display:none!important}</style>
@@ -300,6 +300,10 @@
   .rowl { padding:8px 4px; color:var(--muted); font-size:14px; } .rowl.total { color:#fff; font-weight:600; font-size:16px; border-top:1px solid rgba(255,255,255,.12); margin-top:6px; padding-top:14px; }
   .methods { display:flex; gap:8px; margin:18px 0; }
   .co .pay { width:100%; height:52px; }
+  .coupon { margin:2px 0 12px; } .coupon .ctoggle { background:none; border:0; padding:6px 4px; color:var(--muted); font:inherit; font-size:14px; text-decoration:underline; cursor:pointer; }
+  .coupon .cbox { display:none; gap:8px; align-items:center; flex-wrap:wrap; } .coupon.open .cbox { display:flex; } .coupon.open .ctoggle { display:none; }
+  .coupon input { flex:1 1 150px; min-width:0; height:42px; padding:0 14px; border-radius:12px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.07); color:#fff; font:inherit; font-size:15px; letter-spacing:.06em; text-transform:uppercase; }
+  .coupon input::placeholder { text-transform:none; letter-spacing:0; color:rgba(255,255,255,.45); } .coupon .cmsg { flex-basis:100%; font-size:13px; color:#ff9aa2; min-height:1.2em; }
   .co .ctext { max-width:none; margin:4px 0 22px; text-align:left; line-height:1.5; }       /* explanation text lines up with the card and the button, with room before the button */
   .demo { text-align:center; color:var(--muted); font-size:12px; margin:14px 0 0; }
   /* Until a photo is open, the Filter / Grain bar is replaced by Terms and Privacy links (the bar stays in the layout, invisible, so nothing shifts). They are
@@ -1767,6 +1771,8 @@ function navigateTo(url) { location.assign(url); }                     // one pl
 // ---------- Checkout (Dodo Payments hosted page) ----------
 // This page never decides what is charged or who is Pro. It asks the server (POST /checkout) for a Dodo checkout link for a plan,
 // sends the buyer there, and afterwards asks the server what plan the account has. The plan is only ever granted by Dodo's signed webhook.
+const COUPON_OK = /^[A-Za-z0-9_-]{3,40}$/;
+let urlCoupon = (new URLSearchParams(location.search).get('coupon') || '').trim().toUpperCase(); if (!COUPON_OK.test(urlCoupon)) urlCoupon = '';   // filmroom.in/?coupon=CODE opens the order screen with the code filled in
 function startCheckout(id) {
   if (!user) { renderSignIn({ next:id }); return; }
   if (acct && acct.hasSubscription && RECURRING.has(id)) { renderSwitch(id); return; }          // already subscribed: this is a switch, not a new purchase
@@ -1774,6 +1780,7 @@ function startCheckout(id) {
   sheet.innerHTML = XBTN + `<div class="co"><button class="back" data-back="1">← All plans</button><h2>Complete your order</h2><p class="ctext" style="margin:-8px 0 16px;text-align:left">Signed in as <b>${esc(user.email)}</b></p>
     <div class="sum"><div><b>${p.name}</b><span>${p.term}</span></div><strong>${fmtINR(p.amount)}</strong></div>
     <div class="rowl"><span>Price includes GST</span><span></span></div>
+    <div class="coupon${urlCoupon ? ' open' : ''}" id="coupon"><button type="button" class="ctoggle" data-coupon-toggle="1">Have a coupon code?</button><div class="cbox"><input id="couponin" maxlength="40" placeholder="Coupon code" value="${esc(urlCoupon)}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Coupon code"><span class="cmsg" id="couponmsg" role="alert"></span></div></div>
     <button class="btn white pay" id="pay" data-pay="1">Continue to payment</button>
     <p class="demo">You'll finish on Dodo Payments' secure page, where you pick how to pay. The final price and any tax are shown before you pay.</p>
     <p class="fine">${RECURRING.has(id) ? 'Renews automatically until you cancel; cancel any time in your account. ' : ''}By paying you agree to our <a href="terms/" target="_blank" rel="noopener">Terms of Service</a>, including the <a href="terms/#refunds" target="_blank" rel="noopener">refund policy</a>.</p></div>`;
@@ -1821,11 +1828,17 @@ async function beginPayment() {
   const b = $('pay'); if (!b || b.disabled) return; b.disabled = true; b.innerHTML = '<span class="spin"></span>Opening checkout…';
   try {
     try { sessionStorage.setItem('filmroom.prevplan', plan); } catch (e) {}
-    const { url } = await api('/checkout', { method:'POST', json:{ plan:checkoutPlan } });
+    const cin = $('couponin'), code = cin ? cin.value.trim() : '', cm = $('couponmsg'); if (cm) cm.textContent = '';
+    if (code && !COUPON_OK.test(code)) { b.disabled = false; b.textContent = 'Continue to payment'; if (cm) cm.textContent = "That coupon code isn't valid."; return; }
+    const { url } = await api('/checkout', { method:'POST', json:{ plan:checkoutPlan, ...(code ? { coupon:code } : {}) } });
     if (!/^https:\/\/([a-z0-9-]+\.)?checkout\.dodopayments\.com\//.test(url)) throw new Error('unexpected checkout address');
     track('begin_checkout', { currency:'INR', value:PLANS[checkoutPlan].amount, items:[planItem(checkoutPlan)], transport_type:'beacon' });
     navigateTo(url);
-  } catch (e) { b.disabled = false; b.textContent = 'Continue to payment'; toast(e.status === 409 || e.status === 429 ? e.message : "Couldn't open checkout. Please try again.", 5000); }
+  } catch (e) {
+    b.disabled = false; b.textContent = 'Continue to payment';
+    const cm = $('couponmsg'); if (e.status === 400 && cm && e.code === 'bad_coupon') { cm.textContent = e.message; $('coupon').classList.add('open'); return; }       // a wrong code stays on this screen, next to the field
+    toast(e.status === 409 || e.status === 429 ? e.message : "Couldn't open checkout. Please try again.", 5000);
+  }
 }
 // Back from Dodo (?checkout=done): the webhook may land a moment after the redirect, so ask the server until the plan changes.
 async function handleCheckoutReturn() {
@@ -2033,6 +2046,7 @@ $('modal').addEventListener('click', e => {
   if (t.closest('[data-dlone]')) { closeModal(); return downloadCurrent(); }
   if (t.closest('[data-savephotos]')) return sharePending();
   if (t.closest('[data-savefile]')) return downloadPending();
+  if (t.closest('[data-coupon-toggle]')) { $('coupon').classList.add('open'); const i = $('couponin'); if (i) i.focus(); return; }
   if (t.closest('[data-pay]')) return beginPayment();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('modal').classList.contains('open')) closeModal(); });
