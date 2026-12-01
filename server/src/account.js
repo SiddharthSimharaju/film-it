@@ -14,7 +14,7 @@ export class Account extends DurableObject {
   async view(now = Date.now()) {
     const rec = await this.#load(), eff = effective(rec, now), day = istDay(now);
     return {
-      profile: rec.profile, joined: rec.joined,
+      profile: rec.profile, joined: rec.joined, comp: eff.status === 'comp',
       plan: eff.plan, status: eff.status, renewsAt: eff.renewsAt, canceled: eff.canceled,
       hasSubscription: !!(rec.sub && rec.sub.id && (eff.plan === 'monthly' || eff.plan === 'yearly')),
       scheduledPlan: rec.sub && rec.sub.scheduled && (eff.plan === 'monthly' || eff.plan === 'yearly') ? rec.sub.scheduled.plan : null,
@@ -34,6 +34,8 @@ export class Account extends DurableObject {
   async setGa(cid, now = Date.now()) { const rec = await this.#load(); rec.ga = cid ? { cid, at: now } : null; await this.#save(rec); }
   async setCustomer(customerId) { const rec = await this.#load(); if (customerId && rec.customerId !== customerId) { rec.customerId = customerId; await this.#save(rec); } }
 
+  /** The owner gives (or, with plan null, takes back) a complimentary plan until a date. It never touches billing. */
+  async setComp(plan, until, now = Date.now()) { const rec = await this.#load(); rec.comp = plan ? { plan, until, at: now } : null; await this.#save(rec); }
   async setSub(sub) { const rec = await this.#load(); rec.sub = sub; await this.#save(rec); }
   async grantLifetime(info) { const rec = await this.#load(); rec.lifetime = { paymentId: info.paymentId, at: info.at }; await this.#save(rec); }
   async revokeLifetime(paymentId) {

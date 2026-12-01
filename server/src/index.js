@@ -305,6 +305,18 @@ async function adminRoute(req, env, url) {
     const mode = pickMode(url, env), users = (await listUsers(env, mode)).map(u => userRow(u.id, u)).sort((a, b) => (b.joined || 0) - (a.joined || 0));
     return json({ mode, users });
   }
+  // Gives (or, with plan "free", takes back) a complimentary plan to an account, found by its email: for testers and friends. It ends on its own after `days` and never touches billing.
+  if (key === 'POST /admin/grant') {
+    const { email, plan, days } = await readJson(req), want = String(email || '').trim().toLowerCase();
+    if (!/^[^\s@]{1,100}@[^\s@]{1,100}$/.test(want)) return fail(400, 'bad_email', 'Give the account email.');
+    if (plan !== 'monthly' && plan !== 'yearly' && plan !== 'free') return fail(400, 'bad_plan', 'Plan must be monthly, yearly or free.');
+    const d = Math.min(3650, Math.max(1, parseInt(days, 10) || 365)), me = (await listUsers(env, pickMode(url, env))).find(u => String(u.e || '').toLowerCase() === want);
+    if (!me) return fail(404, 'not_found', 'No account with that email has signed in yet. Ask them to sign in once first.');
+    const acct = accountFor(env)(me.id), until = Date.now() + d * 86400000;
+    await acct.setComp(plan === 'free' ? null : plan, until);
+    const v = await refreshUser(env, me.id);
+    return json({ email: want, plan: v.plan, comp: v.comp, until: v.comp ? v.renewsAt : null, days: plan === 'free' ? 0 : d });
+  }
   // Makes sure the coupons in plans.js (COUPONS) exist in Dodo for the mode the site runs in. Safe to call again: existing ones are left alone.
   if (key === 'POST /admin/coupons') {
     const out = [], ids = productIds(env);

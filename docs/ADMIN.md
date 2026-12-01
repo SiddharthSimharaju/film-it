@@ -70,3 +70,13 @@ Exact photo counts and per-slider numbers need two small additions in Google Ana
 ## Local development and tests
 
 `ADMIN_EMAILS=admin@example.com` is in `server/test/dev.vars.example`. With `ENABLE_DEV_ROUTES=1`, `POST /dev/admin-login {"email":"admin@example.com"}` returns an admin token (the route does not exist in production); put it in the browser as `localStorage.filmroom_admin_token` on `http://localhost:8731/admin/`. Tests: `server/test/admin.test.js` (allow-list, numbers, Google Analytics reader, Dodo statistics, funnels) and the dashboard section at the end of `server/test/e2e-local.mjs`.
+
+## Give someone a free plan (complimentary)
+
+For testers and friends. It is the only way a plan is given outside Dodo, so it is owner-only (it needs the admin session) and it never touches billing: nothing is charged, nothing renews, there is no invoice, and it ends by itself on the date you set. The person must have signed in once so the account exists. In the account page it shows as **COMPLIMENTARY**. On this dashboard it shows in the plan split as "(comp)" but is not counted as a paying customer, MRR or revenue.
+
+```
+POST /admin/grant   { "email": "friend@example.com", "plan": "yearly", "days": 365 }     # plan: monthly | yearly | free ("free" takes it back)
+```
+
+Lifetime cannot be given this way, and a real purchase (for example Lifetime) always takes over from a complimentary plan.

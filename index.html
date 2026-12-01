@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-D798hDx3yYFZNJS3rW5dFQ37a31etDC7IRV6Bgrw0iI=' 'sha256-DsfgjVVCDfYPKDeXU8Je4PHnJa5YyFd75EY2v1gckrU=' 'sha256-IoU3BCA0f6q/o+rHs3ayG7dyZAZeNd53Jo9cuBo0gfk=' https://accounts.google.com/gsi/client https://www.googletagmanager.com/gtag/js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://accounts.google.com/gsi/ https://filmroom-api.siddharth-simharaju.workers.dev http://localhost:8787 https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-D798hDx3yYFZNJS3rW5dFQ37a31etDC7IRV6Bgrw0iI=' 'sha256-ECOuRmcA7gNwK+ov4hfRL2reEuW98gJxxur5jZkyqsU=' 'sha256-IoU3BCA0f6q/o+rHs3ayG7dyZAZeNd53Jo9cuBo0gfk=' https://accounts.google.com/gsi/client https://www.googletagmanager.com/gtag/js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://accounts.google.com/gsi/ https://filmroom-api.siddharth-simharaju.workers.dev http://localhost:8787 https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin">
 <!-- Clickjacking guard: the page stays hidden unless it is the top window or framed by our own origin. -->
 <style id="antiframe">html{display:none!important}</style>
@@ -1955,16 +1955,17 @@ function paneGeneral(r) {
 function panePlan(r) {
   const p = PLANS[plan], recurring = RECURRING.has(plan), paid = plan !== 'free';
   const status = !paid ? 'You\'re on the Free plan.' : plan === 'lifetime' ? 'Lifetime access. It never expires.'
+    : r.comp ? `Complimentary. Pro is on us until ${fmtDate(r.renewsAt)}. Nothing is charged.`
     : r.canceled ? `Cancelled. Pro stays until ${fmtDate(r.renewsAt)}.` : `Renews on ${fmtDate(r.renewsAt)} for ${fmtINR(p.amount)}.`;
   const sched = r.scheduledPlan && PLANS[r.scheduledPlan] ? ` Switching to ${PLANS[r.scheduledPlan].name} on ${fmtDate(r.scheduledAt || r.renewsAt)}. <button class="linkbtn" data-unschedule="1">Keep ${p.name}</button>` : '';
   const money = i => i.currency && i.currency !== 'INR' ? `${Number(i.amount).toLocaleString('en-IN')} ${esc(i.currency)}` : fmtINR(i.amount);
   const inv = (r.invoices || []).map(i => `<div class="arow inv"><span>${fmtDate(i.date)} · ${esc(i.name)}${i.status && i.status !== 'succeeded' ? ` · ${esc(i.status)}` : ''}</span><span class="r">${money(i)}<button class="linkbtn" data-receipt="${esc(i.id)}">Invoice</button></span></div>`).join('');
-  const foot = !recurring ? '' : r.canceled
+  const foot = !recurring || r.comp ? '' : r.canceled
     ? `<div class="cfoot"><span>Your subscription ends on ${fmtDate(r.renewsAt)}. Resume to keep Pro.</span><button class="btn white sm" data-resume="1">Resume subscription</button></div>`
     : `<div class="cfoot"><span>Cancel any time. You keep Pro until the end of the period.</span><button class="btn glass sm cancel" data-cancelsub="1">Cancel subscription</button></div>`;
-  return `<div class="acard"><div class="ctop"><div><b>${p.name}${paid ? `<span class="badge2${r.canceled ? ' warn' : ''}">${r.canceled ? 'ENDING' : 'ACTIVE'}</span>` : ''}</b><div class="st">${status}${sched}</div></div>
+  return `<div class="acard"><div class="ctop"><div><b>${p.name}${paid ? `<span class="badge2${r.canceled ? ' warn' : ''}">${r.comp ? 'COMPLIMENTARY' : r.canceled ? 'ENDING' : 'ACTIVE'}</span>` : ''}</b><div class="st">${status}${sched}</div></div>
       <button class="btn glass sm" data-changeplan="1">${paid ? 'Change plan' : 'Upgrade'}</button></div>${foot}</div>
-    <div class="asec"><h4>Payment method</h4>${row('Handled by', paid ? 'Dodo Payments<button class="linkbtn" data-pm="1">Manage billing</button>' : 'Dodo Payments')}</div>
+    <div class="asec"><h4>Payment method</h4>${row('Handled by', paid && !r.comp ? 'Dodo Payments<button class="linkbtn" data-pm="1">Manage billing</button>' : 'Dodo Payments')}</div>
     <div class="asec"><h4>Invoices</h4>${inv || '<div class="arow"><span>No invoices yet</span><span></span></div>'}</div>
     <p class="hint">Payments and invoices are handled by Dodo Payments.</p>`;
 }
@@ -1985,7 +1986,7 @@ function renderAccount() {
     <section class="apane" role="tabpanel"><h2>${titles[acctTab]}</h2>${acctTab === 'plan' ? panePlan(r) : acctTab === 'usage' ? paneUsage() : paneGeneral(r)}</section></div>`;
 }
 function renderDelete() {
-  const r = rec(), live = RECURRING.has(plan) && !r.canceled;
+  const r = rec(), live = RECURRING.has(plan) && !r.canceled && !r.comp;
   sheet.innerHTML = XBTN + `<div class="co"><button class="back" data-acc="1">← Account</button><h2>Delete your account?</h2>
     <p class="ctext" style="margin:0;text-align:left">${live ? `You have an active <b>${esc(PLANS[plan].name)}</b> subscription. Cancel it first (Plan &amp; billing), then you can delete your account.`
       : `This removes <b>${esc(user.email)}</b> and its plan details from Filmroom. Payment records stay with Dodo Payments as the law requires.${plan === 'lifetime' ? ' <b>You will lose your Lifetime access.</b>' : ''} This can't be undone.`}</p>

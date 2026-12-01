@@ -44,7 +44,7 @@ test('admin: an empty registry and odd plan values do not break the summary', ()
 });
 
 test('admin: userRow maps registry metadata to a table row', () => {
-  assert.deepEqual(userRow('1', { e: 'a@b.test', n: 'A', j: 1, l: 2, p: 'yearly', s: 'active', v: 1499 }), { id: '1', email: 'a@b.test', name: 'A', joined: 1, lastSignIn: 2, plan: 'yearly', status: 'active', paid: 1499 });
+  assert.deepEqual(userRow('1', { e: 'a@b.test', n: 'A', j: 1, l: 2, p: 'yearly', s: 'active', v: 1499 }), { id: '1', email: 'a@b.test', name: 'A', joined: 1, lastSignIn: 2, plan: 'yearly', status: 'active', paid: 1499, comp: false });
 });
 
 // ---------- Google Analytics reader ----------
@@ -163,4 +163,19 @@ test('ga: reports without dimensions (Google leaves dimensionValues out) and emp
   };
   const r = await gaOverview({ GA_SERVICE_ACCOUNT: SA, GA_PROPERTY_ID: '123' }, 7, { fetchImpl: f, now });
   assert.equal(r.error, undefined); assert.deepEqual([r.usage.photosAdded, r.usage.uploadSessions, r.usage.photosPerSession], [30, 5, 6]); assert.deepEqual(r.usage.controls, []);
+});
+
+import { effective, newRecord } from '../src/entitlement.js';
+test('comp: a complimentary plan gives that plan until its end date, then Free; Lifetime still wins; it is never a renewal', () => {
+  const rec = { ...newRecord(), comp: { plan: 'yearly', until: now + 30 * DAY, at: now } };
+  assert.deepEqual(effective(rec, now), { plan: 'yearly', renewsAt: now + 30 * DAY, canceled: false, status: 'comp' });
+  assert.equal(effective(rec, now + 31 * DAY).plan, 'free');
+  assert.equal(effective({ ...rec, lifetime: { paymentId: 'p', at: now } }, now).plan, 'lifetime');
+  assert.equal(effective({ ...rec, comp: { plan: 'enterprise', until: now + DAY } }, now).plan, 'free', 'only monthly and yearly can be given');
+  assert.equal(effective({ ...rec, comp: { plan: 'yearly', until: 'x' } }, now).plan, 'free');
+});
+test('comp: complimentary accounts show in the plan split but are not paying customers, MRR or revenue', () => {
+  const s = summarize([u('a', 1, { p: 'yearly', c: 1 }), u('b', 1, { p: 'yearly', v: 1499 }), u('c', 1)], now, 30);
+  assert.deepEqual([s.plans.yearly, s.totals.paying, s.totals.comped, s.totals.mrr, s.totals.revenue], [2, 1, 1, Math.round(1499 / 12), 1499]);
+  assert.equal(s.recent.find(r => r.id === 'a').comp, true);
 });

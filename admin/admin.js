@@ -109,7 +109,7 @@
     }
     tiles += tile('Signed up', num(signedPeriod), num(t.users) + ' in total · ' + num(t.newToday) + ' today');
     if (gt) tiles += tile('Visitor → sign-up', pctTxt(signedPeriod, gt.visitors), 'sign-ups ÷ visitors');
-    tiles += tile('Paying now', num(t.paying), t.conversionPct + '% of all sign-ups');
+    tiles += tile('Paying now', num(t.paying), t.conversionPct + '% of all sign-ups' + (t.comped ? ' · ' + t.comped + ' complimentary' : ''));
     if (gt && dd) tiles += tile('Visitor → paid', pctTxt(dd.customersPeriod, gt.visitors), num(dd.customersPeriod) + ' paid this period');
     tiles += tile('Monthly recurring', inr(dd ? dd.mrr : t.mrr), live ? 'Monthly + Yearly plans' : 'test subscriptions');
     tiles += tile(dd ? 'Revenue (period)' : 'Total paid', inr(dd ? dd.revenue : t.revenue), live ? 'incl. GST' : 'test payments');
@@ -231,7 +231,7 @@
     $('pcount').textContent = '(' + rows.length + (rows.length !== people.length ? ' of ' + people.length : '') + ')';
     Array.prototype.forEach.call(document.querySelectorAll('#ptable th'), function (th) { var on = th.getAttribute('data-k') === sortKey; th.classList.toggle('sorted', on); th.setAttribute('data-arrow', sortDir > 0 ? '▲' : '▼'); th.setAttribute('aria-sort', on ? (sortDir > 0 ? 'ascending' : 'descending') : 'none'); });
     $('ptable').tBodies[0].innerHTML = rows.map(function (u) {
-      return '<tr><td title="' + esc(u.email) + '">' + esc(u.email) + '</td><td class="hide-s">' + esc(u.name) + '</td><td>' + fmtDate(u.joined) + '</td><td class="dim hide-s" title="' + esc(fmtDate(u.lastSignIn)) + '">' + fmtAgo(u.lastSignIn) + '</td><td><span class="tag ' + (u.plan !== 'free' ? 'paid' : '') + '">' + esc(u.plan) + '</span></td><td class="r">' + (u.paid ? num(u.paid) : '') + '</td></tr>';
+      return '<tr><td title="' + esc(u.email) + '">' + esc(u.email) + '</td><td class="hide-s">' + esc(u.name) + '</td><td>' + fmtDate(u.joined) + '</td><td class="dim hide-s" title="' + esc(fmtDate(u.lastSignIn)) + '">' + fmtAgo(u.lastSignIn) + '</td><td><span class="tag ' + (u.plan !== 'free' && !u.comp ? 'paid' : '') + '">' + esc(u.plan) + (u.comp ? ' (comp)' : '') + '</span></td><td class="r">' + (u.paid ? num(u.paid) : '') + '</td></tr>';
     }).join('') || '<tr><td colspan="6" class="dim">' + (q ? 'No one matches that search.' : 'Nobody yet.') + '</td></tr>';
   }
   function csvCell(v) { v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }     // a name like =HYPERLINK() must not run as a formula in Excel

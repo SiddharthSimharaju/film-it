@@ -181,6 +181,18 @@ try {
   await webhook('payment.succeeded', { payment_id: 'pay_GB1' }); await webhook('subscription.active', { subscription_id: 'sub_GB' });
   assert.equal((await call('/me', { token: tb })).body.account.plan, 'monthly'); assert.equal(gaLog.length, before); ok('a visitor who declined analytics gets their plan and sends Google nothing');
 
+  // ---- complimentary plan: the owner gives a plan outside billing ----
+  const tp = await login('comp-friend', 'friend@example.com'), adm0 = (await (await fetch(API + '/dev/admin-login', { method: 'POST', body: JSON.stringify({ email: 'admin@example.com' }) })).json()).token;
+  assert.equal((await call('/me', { token: tp })).body.account.plan, 'free');
+  assert.equal((await call('/admin/grant', { token: tp, method: 'POST', json: { email: 'friend@example.com', plan: 'yearly' } })).status, 401); ok('a customer cannot give themselves a plan');
+  assert.equal((await call('/admin/grant', { token: adm0, method: 'POST', json: { email: 'nobody@example.com', plan: 'yearly' } })).status, 404); assert.equal((await call('/admin/grant', { token: adm0, method: 'POST', json: { email: 'friend@example.com', plan: 'lifetime' } })).status, 400); ok('an unknown email or a plan that cannot be given is refused');
+  r = await call('/admin/grant', { token: adm0, method: 'POST', json: { email: 'Friend@Example.com', plan: 'yearly', days: 90 } }); assert.deepEqual([r.status, r.body.plan, r.body.comp], [200, 'yearly', true]);
+  a = (await call('/me', { token: tp })).body.account; assert.deepEqual([a.plan, a.comp, a.hasSubscription, a.invoices.length], ['yearly', true, false, 0]); assert.ok(Math.abs(a.renewsAt - (Date.now() + 90 * 86400000)) < 120000); ok('the owner can give an account Pro Yearly for a set time: it shows as complimentary, with no subscription and no invoice');
+  assert.equal((await call('/usage/download', { token: tp, method: 'POST', json: { n: 50 } })).body.unlimited, true); ok('a complimentary Pro account is not download-capped');
+  assert.equal((await call('/billing/cancel', { token: tp, method: 'POST' })).status, 409); ok('there is nothing to cancel or bill');
+  const lst = (await call('/admin/users', { token: adm0 })).body.users.find(x => x.id === 'comp-friend'); assert.deepEqual([lst.plan, lst.comp, lst.paid], ['yearly', true, 0]);
+  const ovc = (await call('/admin/overview?days=7', { token: adm0 })).body; assert.ok(ovc.totals.comped >= 1); ok('the dashboard lists it as complimentary and does not count it as a paying customer');
+  r = await call('/admin/grant', { token: adm0, method: 'POST', json: { email: 'friend@example.com', plan: 'free' } }); assert.deepEqual([r.body.plan, r.body.comp], ['free', false]); ok('the owner can take it back');
   // ---- coupons: the code goes to Dodo, and Dodo's answer decides ----
   const tc = await login('coupon-tester', 'tester@example.com');
   r = await call('/checkout', { token: tc, method: 'POST', json: { plan: 'monthly', coupon: 'freemonth' } }); assert.equal(r.status, 200);

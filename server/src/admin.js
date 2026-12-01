@@ -17,12 +17,12 @@ export function userMeta(view, old, signedIn, now, paid) {
   return {
     e: String(p.email || '').slice(0, 200), n: String(p.name || '').slice(0, 100),
     j: view.joined || now, l: signedIn ? now : (old && old.l) || view.joined || now,
-    p: view.plan || 'free', s: view.status || 'none', v: Math.round((Number(paid) || 0) * 100) / 100,
+    p: view.plan || 'free', s: view.status || 'none', v: Math.round((Number(paid) || 0) * 100) / 100, ...(view.comp ? { c: 1 } : {}),
   };
 }
 
 /** Rows for the people table and the CSV. */
-export const userRow = (id, m) => ({ id, email: m.e || '', name: m.n || '', joined: m.j || null, lastSignIn: m.l || null, plan: m.p || 'free', status: m.s || 'none', paid: m.v || 0 });
+export const userRow = (id, m) => ({ id, email: m.e || '', name: m.n || '', joined: m.j || null, lastSignIn: m.l || null, plan: m.p || 'free', status: m.s || 'none', paid: m.v || 0, comp: !!m.c });
 
 const pct = (a, b) => (b > 0 ? Math.round(((a - b) / b) * 1000) / 10 : null);
 
@@ -30,10 +30,10 @@ const pct = (a, b) => (b > 0 ? Math.round(((a - b) / b) * 1000) / 10 : null);
 export function summarize(users, now = Date.now(), days = 30) {
   days = Math.min(365, Math.max(1, Math.floor(days) || 30));
   const plans = { free: 0, monthly: 0, yearly: 0, lifetime: 0 }, perDay = new Map();
-  let revenue = 0, new1 = 0, new7 = 0, prev7 = 0, new30 = 0, active7 = 0, active30 = 0;
+  let comped = 0, revenue = 0, new1 = 0, new7 = 0, prev7 = 0, new30 = 0, active7 = 0, active30 = 0;
   const today = istDay(now);
   for (const u of users) {
-    plans[Object.hasOwn(plans, u.p) ? u.p : 'free']++;
+    plans[Object.hasOwn(plans, u.p) ? u.p : 'free']++; if (u.c) comped++;                  // a complimentary plan shows in the plan split but is not a paying customer
     revenue += u.v || 0;
     const age = now - (u.j || 0), seen = now - (u.l || 0), d = istDay(u.j || 0);
     perDay.set(d, (perDay.get(d) || 0) + 1);
@@ -47,11 +47,11 @@ export function summarize(users, now = Date.now(), days = 30) {
   let running = 0; for (const [d, n] of perDay) if (d < first) running += n;            // everyone who joined before the chart starts
   const series = [];
   for (let i = days - 1; i >= 0; i--) { const day = istDay(now - i * DAY), n = perDay.get(day) || 0; running += n; series.push({ day, signups: n, total: running }); }
-  const paying = plans.monthly + plans.yearly + plans.lifetime;
+  const paying = plans.monthly + plans.yearly + plans.lifetime - comped, paidPlans = (k) => users.filter(u => u.p === k && !u.c).length;
   return {
     totals: {
-      users: users.length, paying, conversionPct: users.length ? Math.round((paying / users.length) * 1000) / 10 : 0,
-      mrr: Math.round(plans.monthly * PRICE.monthly + (plans.yearly * PRICE.yearly) / 12), revenue: Math.round(revenue * 100) / 100,
+      users: users.length, paying, comped, conversionPct: users.length ? Math.round((paying / users.length) * 1000) / 10 : 0,
+      mrr: Math.round(paidPlans('monthly') * PRICE.monthly + (paidPlans('yearly') * PRICE.yearly) / 12), revenue: Math.round(revenue * 100) / 100,
       newToday: new1, new7, new30, weekOverWeekPct: pct(new7, prev7), active7, active30,
     },
     plans, series,

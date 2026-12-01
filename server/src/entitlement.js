@@ -7,6 +7,7 @@ export const RENEWAL_GRACE_MS = 3 * DAY;   // a renewal that is a little late (w
 export const newRecord = () => ({
   profile: null, joined: null, customerId: null,
   lifetime: null,          // { paymentId, at } while a Lifetime purchase is valid
+  comp: null,              // { plan, until, at }: a complimentary plan the owner granted (testers, friends). Outside billing: nothing is charged and nothing renews.
   sub: null,               // { id, plan, status, nextBillingDate (ms), cancelAtPeriodEnd, endsAt (ms) }
   payments: [],            // newest first, max 50: { id, plan, amount, currency, at, status, subId }
   usage: { day: '', down: 0 },
@@ -16,6 +17,8 @@ export const newRecord = () => ({
 /** @returns {{plan:'free'|'monthly'|'yearly'|'lifetime', renewsAt:number|null, canceled:boolean, status:string}} */
 export function effective(rec, now = Date.now()) {
   if (rec.lifetime) return { plan: 'lifetime', renewsAt: null, canceled: false, status: 'lifetime' };
+  const c = rec.comp;
+  if (c && (c.plan === 'monthly' || c.plan === 'yearly') && Number.isFinite(c.until) && now < c.until) return { plan: c.plan, renewsAt: c.until, canceled: false, status: 'comp' };
   const s = rec.sub;
   if (!s || (s.plan !== 'monthly' && s.plan !== 'yearly')) return { plan: 'free', renewsAt: null, canceled: false, status: 'none' };
   const next = Number.isFinite(s.nextBillingDate) ? s.nextBillingDate : null;
