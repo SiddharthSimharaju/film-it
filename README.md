@@ -9,6 +9,7 @@ Give any photo the look of classic Fujifilm, Kodak, Ilford and Polaroid film sto
 ## Features
 
 - **Many photos at once:** drop or pick as many as you like. Each photo keeps its own film look, grain, adjustments and crop, **Apply look to all** copies one photo's look to the rest, and **Download all** saves every edited photo in one ZIP.
+- **Film looks (24), grouped by how they look:** the shelf shows the 6 free looks first (Original, then Natural, Vivid and B&W), then the 19 Pro looks (Soft & warm, Colour, Retro, B&W), with similar looks side by side and a short label on each group.
 - **Film looks (24):** Fujifilm Provia 100F, Provia 400X, Velvia 50, Astia 100F, Reala 100, Sensia 100, Superia 400, X-Tra 800, Pro 400H, Superia XPRO, FP-100C (and Neg) and Acros 100; Kodak Portra 160, 400 and 800, Kodachrome 64, Ektar 100, Ektachrome 100, Tri-X 400 and T-Max 100 and 400; Ilford HP5 Plus 400; and Polaroid 690.
 - **Filter strength:** blend each look from 0 to 100%.
 - **Film grain:** adjustable, scaled to the photo's resolution.
@@ -33,9 +34,9 @@ Payments are handled by [Dodo Payments](https://dodopayments.com) (hosted checko
 | Price (₹, incl. GST) | 0 | 149 / month | 1,499 / year | 3,499 once |
 | Film looks to download | Original + 5 (all 24 can be previewed) | All 24 | All 24 | All 24 |
 | Photos open at once | 25 | 25 | 25 | 25 |
-| Largest file / resolution | 20 MB / 24 MP | 60 MB / 60 MP | 100 MB / 100 MP | 150 MB / 120 MP |
+| Largest file / resolution | 50 MB / 24 MP | 60 MB / 60 MP | 100 MB / 100 MP | 150 MB / 120 MP |
 | Downloads per day | 10 | unlimited | unlimited | unlimited |
-| Export size and formats | 1024 px, JPEG and PNG | Original size, all formats | Same | Same |
+| Export size and formats | Original size, JPEG and PNG | Original size, all formats | Same | Same |
 | "Download all" ZIP | not included | up to 25 photos | up to 25 | up to 25 |
 
 Every rule, where it is enforced and the test that proves it is in [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md). The numbers live in one table (`LIMITS` in `index.html`). Locked looks show a lock on their cartridge, and hitting any limit opens the plan picker (Free) or shows a plain message (paid).
@@ -56,7 +57,7 @@ Tests (all local, no network, no money):
 
 - **Server unit tests (68):** `cd server && npm test`. Webhook signatures, Google token checks, plan rules, webhook handling.
 - **Server end-to-end (63):** with the Worker and `node server/test/mock-dodo.mjs` running, `node server/test/e2e-local.mjs`. The whole purchase, renewal, cancel, refund and delete flow against a mock Dodo.
-- **Browser suite (101):** same two processes plus `python3 -m http.server 8731`, then open <http://localhost:8731/tests/run.html> (`?only=ACC-7,SRV-1` runs just those). After editing any inline script, run `python3 tools/update-csp.py` to refresh the content-security policy.
+- **Browser suite (102):** same two processes plus `python3 -m http.server 8731`, then open <http://localhost:8731/tests/run.html> (`?only=ACC-7,SRV-1` runs just those). After editing any inline script, run `python3 tools/update-csp.py` to refresh the content-security policy.
 
 ## Accounts (Google sign-in)
 

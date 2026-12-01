@@ -22,11 +22,11 @@ What each plan allows, and where each rule lives in the code. Every rule is chec
 |---|---|---|---|---|
 | **Price (₹, GST included)** | 0 | 149 / month | 1,499 / year | 3,499 once |
 | Photos open at once | 25 | 25 | 25 | 25 |
-| Largest single file | 20 MB | 60 MB | 100 MB | 150 MB |
+| Largest single file | 50 MB | 60 MB | 100 MB | 150 MB |
 | Largest resolution | 24 MP | 60 MP | 100 MP | 120 MP |
 | Downloads per day | 10 | unlimited | unlimited | unlimited |
 | "Download all" ZIP | not included | up to 25 photos | up to 25 | up to 25 |
-| Export size | 1024 px (long side) | original size | original size | original size |
+| Export size | original size | original size | original size | original size |
 | Export formats | JPEG, PNG | JPEG, PNG, WebP, AVIF*, TIFF, BMP | same | same |
 | Film looks you can download | Original + 5 | all 24 | all 24 | all 24 |
 | Crop, straighten, adjustments, grain, apply-look-to-all | yes | yes | yes | yes |
@@ -52,7 +52,7 @@ What each plan allows, and where each rule lives in the code. Every rule is chec
 | # | Rule | Code | Test |
 |---|---|---|---|
 | D1 | Free: at most 10 downloads a day, and the download menu shows how many are left. Paid plans: unlimited, with no counter. | `dl.onclick`, `remaining()` | BR-F6, BR-M5 |
-| D2 | Exports are capped at *plan.exportPx* on the long side (Free: 1024 px). Other plans export at the original size. | `exportSource` | BR-F7, BR-M3 |
+| D2 | Exports are at the photo's original size on every plan (*plan.exportPx* = 0). The mechanism to cap a plan's export size still exists in `exportSource`, but no plan uses it. What Pro adds is the other looks, more formats, no daily limit, ZIP and bigger files. | `exportSource` | BR-F7, BR-M3 |
 | D3 | Only the formats in *plan.formats* can be saved. Locked formats are shown with a PRO tag and open the upgrade nudge. | `resolveFmt`, `buildMenu` | BR-F8, BR-M2, BR-Y2, BR-L2 |
 | D4 | Pro looks can be previewed on any photo but only downloaded on a paid plan. | `lookLocked` | BR-F9 |
 | D5 | "Download all" needs a plan with a ZIP allowance and no more photos than *plan.zipMax*. | `downloadAll` | BR-F10, BR-M4 |

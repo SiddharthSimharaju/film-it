@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-D798hDx3yYFZNJS3rW5dFQ37a31etDC7IRV6Bgrw0iI=' 'sha256-ECOuRmcA7gNwK+ov4hfRL2reEuW98gJxxur5jZkyqsU=' 'sha256-IoU3BCA0f6q/o+rHs3ayG7dyZAZeNd53Jo9cuBo0gfk=' https://accounts.google.com/gsi/client https://www.googletagmanager.com/gtag/js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://accounts.google.com/gsi/ https://filmroom-api.siddharth-simharaju.workers.dev http://localhost:8787 https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-D798hDx3yYFZNJS3rW5dFQ37a31etDC7IRV6Bgrw0iI=' 'sha256-+CUWN4HMSYvwq8OUVwOFayE0UbXPR7P2yJpoBu0apNU=' 'sha256-IoU3BCA0f6q/o+rHs3ayG7dyZAZeNd53Jo9cuBo0gfk=' https://accounts.google.com/gsi/client https://www.googletagmanager.com/gtag/js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://accounts.google.com/gsi/ https://filmroom-api.siddharth-simharaju.workers.dev http://localhost:8787 https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin">
 <!-- Clickjacking guard: the page stays hidden unless it is the top window or framed by our own origin. -->
 <style id="antiframe">html{display:none!important}</style>
@@ -250,6 +250,8 @@
     background:linear-gradient(140deg,rgba(255,255,255,.3),rgba(255,255,255,.1)); border:1px solid rgba(255,255,255,.3); backdrop-filter:blur(8px); }
   .lockbadge svg { width:12px; height:12px; }
   body.is-pro .lockbadge, body.is-pro .shelfdiv { display:none; }
+  .grpdiv { flex:none; width:20px; align-self:stretch; display:flex; align-items:center; justify-content:center; margin:6px 2px 28px 4px; border-left:1px solid rgba(255,255,255,.1); }
+  .grpdiv span { writing-mode:vertical-rl; transform:rotate(180deg); white-space:nowrap; font-size:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:rgba(255,255,255,.64); }
   .shelfdiv { flex:none; width:1px; align-self:stretch; margin:14px 16px 30px; background:linear-gradient(180deg,transparent,rgba(255,255,255,.28),transparent); }
   .protag { display:none; padding:2px 8px; border-radius:6px; background:#fff; color:var(--ink); font-size:11px; font-weight:700; letter-spacing:.04em; }
   .protag.on { display:inline-flex; }
@@ -446,6 +448,7 @@
 
     .shelf { padding-bottom:env(safe-area-inset-bottom, 0px); }
     .strip { padding:2px 6px 12px; } .film { flex:0 0 80px; gap:4px; font-size:11px; }
+    .grpdiv { width:15px; margin:2px 1px 12px 2px; } .grpdiv span { font-size:9px; letter-spacing:.1em; }
     .film > img, .film > svg { width:64px; height:70px; } .film.active::after { bottom:-8px; }          /* the cartridge only: the lock badge inside the button keeps its own small size */
     .lockbadge { top:2px; right:8px; width:20px; height:20px; } .lockbadge svg { width:11px; height:11px; }
     /* accessibility on phones: nothing under 12 px on screen (the page renders at 90%) ... */
@@ -687,14 +690,28 @@ const PLANS = {
 };
 const FREE_LOOKS = ['ORIG', 'PROV', 'VELV', 'REAL', 'S400', 'ACRS'];   // Original + the first 5 looks are free; everything else is Pro
 let plan = 'free';                                 // comes from the signed-in account (see Accounts below)
-FILMS.sort((a, b) => FREE_LOOKS.includes(b.id) - FREE_LOOKS.includes(a.id));
+// Shelf order. Free looks come first, then Pro. Inside each of those two buckets, looks that LOOK alike sit side by side, under a short label, because few people know
+// the film names. The groups come from measuring each look's colour lookup table (average colour difference over a grid of colours, then clustering), not from the names.
+const SHELF_GROUPS = [
+  { name:'',            ids:['ORIG'] },
+  { name:'Natural',     ids:['REAL', 'PROV'] },                                     // free: true-to-life colour
+  { name:'Vivid',       ids:['VELV', 'S400'] },                                     // free: punchy, saturated
+  { name:'B&W',         ids:['ACRS'] },                                             // free: black and white
+  { name:'Soft & warm', ids:['400H', 'P160', 'P400', 'P800', 'FP', 'POLA'] },       // Pro: portrait and instant film, soft and warm
+  { name:'Colour',      ids:['SENS', 'P4X', 'XTRA', 'ASTI', 'EKTR', 'EKTA', 'KODA'] },   // Pro: colour slide and rich colour negative
+  { name:'Retro',       ids:['FPN', 'XPRO'] },                                      // Pro: faded and cross-processed
+  { name:'B&W',         ids:['TRIX', 'HP5', 'TM1', 'TM4'] },                        // Pro: black and white film
+];
+const SHELF_ORDER = SHELF_GROUPS.flatMap(g => g.ids), GROUP_OF = Object.fromEntries(SHELF_GROUPS.flatMap(g => g.ids.map(id => [id, g.name])));
+const shelfRank = id => { const i = SHELF_ORDER.indexOf(id); return i < 0 ? 999 : i; };               // a look nobody placed yet goes last
+FILMS.sort((a, b) => shelfRank(a.id) - shelfRank(b.id));
 const isPro = () => plan !== 'free';
 
 // ---------- Business rules: what every plan allows (the single source of truth; docs/BUSINESS_RULES.md explains each rule) ----------
 const MB = 1048576, ALL_FORMATS = ['png', 'jpeg', 'webp', 'avif', 'tiff', 'bmp'];
 const LIMITS = {
   //            photos open at once | max size of one file | max megapixels | downloads/day (0 = unlimited) | photos per "Download all" ZIP | export size cap (px, 0 = original size)
-  free:     { photos:25,  fileMB:20,  megapixels:24,  downloadsPerDay:10,  zipMax:0,     exportPx:1024, formats:['png', 'jpeg'], allLooks:false },
+  free:     { photos:25,  fileMB:50,  megapixels:24,  downloadsPerDay:10,  zipMax:0,     exportPx:0,    formats:['png', 'jpeg'], allLooks:false },
   monthly:  { photos:25,  fileMB:60,  megapixels:60,  downloadsPerDay:0,   zipMax:25,   exportPx:0,    formats:ALL_FORMATS,     allLooks:true },
   yearly:   { photos:25,  fileMB:100, megapixels:100, downloadsPerDay:0,   zipMax:25,   exportPx:0,    formats:ALL_FORMATS,     allLooks:true },
   lifetime: { photos:25,  fileMB:150, megapixels:120, downloadsPerDay:0,   zipMax:25,   exportPx:0,    formats:ALL_FORMATS,     allLooks:true },
@@ -941,12 +958,14 @@ let cur = -1, busy = false, actToken = 0, thumbT = 0;
 FILMS.forEach((f, i) => {
   const b = document.createElement('button');
   b.className = 'film' + (i === 0 ? ' active' : '');
-  b.title = f.label; b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
+  b.title = GROUP_OF[f.id] ? `${f.label} (${GROUP_OF[f.id]})` : f.label; b.dataset.id = f.id; b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
   if (!FREE_LOOKS.includes(f.id)) b.setAttribute('aria-label', f.label + ', Pro look');
   b.innerHTML = `<img class="cart" src="assets/films/${f.id.toLowerCase()}.webp" alt="" width="100" height="108" draggable="false">` + `<span>${f.label}</span>` + (FREE_LOOKS.includes(f.id) ? '' : `<i class="lockbadge" aria-hidden="true">${LOCK_SVG}</i>`);
   const cart = b.querySelector('img.cart'); cart.onerror = () => { cart.outerHTML = canisterSVG(f, i); };   // last resort if an image can't load
   b.onclick = () => select(f, b);
-  if (i > 0 && !FREE_LOOKS.includes(f.id) && FREE_LOOKS.includes(FILMS[i - 1].id)) { const d = document.createElement('i'); d.className = 'shelfdiv'; d.title = 'Pro looks'; strip.appendChild(d); }
+  if (i > 0 && !FREE_LOOKS.includes(f.id) && FREE_LOOKS.includes(FILMS[i - 1].id)) { const d = document.createElement('i'); d.className = 'shelfdiv'; d.title = 'Pro looks'; strip.appendChild(d); }        // free | Pro
+  const grp = GROUP_OF[f.id];
+  if (grp && (i === 0 || GROUP_OF[FILMS[i - 1].id] !== grp || FREE_LOOKS.includes(f.id) !== FREE_LOOKS.includes(FILMS[i - 1].id))) { const g = document.createElement('i'); g.className = 'grpdiv'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = `<span>${grp.replace('&', '&amp;')}</span>`; strip.appendChild(g); }   // a label before each group of similar looks
   strip.appendChild(b);
 });
 
@@ -1544,7 +1563,7 @@ function buildMenu() {
   // no separate 'same as original' row: the format of the photo you opened is simply selected by default (until you pick another)
   m.innerHTML = all +
     Object.keys(FORMATS).filter(k => supported[k]).map(k => item(k, FORMATS[k].label, FORMATS[k].note, !limits().formats.includes(k))).join('') +
-    (isPro() ? '' : `<button class="mi promo" role="menuitem" data-promo="1"><span class="t"><div class="n">Unlock full resolution &amp; all formats</div><div class="d">Free exports are capped at ${limits().exportPx}px</div></span></button>`) +
+    (isPro() ? '' : `<button class="mi promo" role="menuitem" data-promo="1"><span class="t"><div class="n">Unlock all 24 looks &amp; more formats</div><div class="d">Free has 5 looks, saved as JPEG or PNG</div></span></button>`) +
     `<div class="mq${f.lossy ? ' on' : ''}"><label class="ctl">Quality<input type="range" id="q" min="40" max="100" value="${quality}"><output id="qv">${quality}%</output></label></div>`;
   const q = $('q'); q.style.setProperty('--p', (quality - 40) / 60 * 100 + '%');
   q.oninput = () => { quality = +q.value; $('qv').textContent = quality + '%'; q.style.setProperty('--p', (quality - 40) / 60 * 100 + '%'); };
@@ -1724,8 +1743,8 @@ const TICK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-
 function featuresFor(id) {
   const L = LIMITS[id];
   return id === 'free'
-    ? ['5 film looks, preview all 24', `Export up to ${L.exportPx}px`, 'JPEG & PNG', `${L.photos} photos at once, ${L.fileMB} MB each`, `${L.downloadsPerDay} downloads a day`, 'Crop, straighten & adjust']
-    : ['All 24 film looks', 'Full-resolution export', 'JPEG, PNG, WebP, TIFF & BMP', `${L.photos} photos at once, ${L.fileMB} MB each`, 'Unlimited downloads', `Download all as ZIP (up to ${L.zipMax})`];
+    ? ['5 film looks, preview all 24', 'Original-quality export', 'JPEG & PNG', `${L.photos} photos at once, ${L.fileMB} MB each`, `${L.downloadsPerDay} downloads a day`, 'Crop, straighten & adjust']
+    : ['All 24 film looks', 'Original-quality export', 'JPEG, PNG, WebP, TIFF & BMP', `${L.photos} photos at once, ${L.fileMB} MB each`, 'Unlimited downloads', `Download all as ZIP (up to ${L.zipMax})`];
 }
 let lastOpts = {}, checkoutPlan = null;
 const sheet = $('sheet');
@@ -1763,7 +1782,7 @@ function planCard(id) {
 function renderPlans(opts = {}) {
   lastOpts = opts; track('view_item_list', { item_list_name:'plans', items:['monthly', 'yearly', 'lifetime'].map(planItem) });
   sheet.innerHTML = XBTN + (opts.reason ? `<div class="reason">${LOCK_SVG}${opts.reason}</div>` : '') +
-    `<h2>${isPro() ? 'Your plan' : 'Choose your plan'}</h2><p class="sub">Start free. Upgrade when you want every look and full-resolution exports.</p>
+    `<h2>${isPro() ? 'Your plan' : 'Choose your plan'}</h2><p class="sub">Start free. Upgrade when you want every look and more file formats.</p>
     <div class="plans">${['free', 'monthly', 'yearly', 'lifetime'].map(planCard).join('')}</div>
     <p class="foot">Prices are in ₹ and include GST. Payments are handled securely by Dodo Payments.${user ? '' : ' Sign in is required to buy a plan.'}</p>`;
 }
@@ -1856,7 +1875,7 @@ async function handleCheckoutReturn() {
 function renderSuccess(id) {
   const p = PLANS[id], first = acct && acct.invoices && acct.invoices[0];
   sheet.innerHTML = XBTN + `<div class="done"><div class="ok">${TICK}</div><h2>You're on ${p.name}</h2>
-    <p>All 24 film looks, full-resolution export and every format are unlocked. Manage billing any time from your account.</p><div class="cact" style="max-width:340px;margin:0 auto"><button class="btn glass" data-acc="plan">View account</button><button class="btn white" data-close="1">Start filming</button></div>
+    <p>All 24 film looks and every format are unlocked. Manage billing any time from your account.</p><div class="cact" style="max-width:340px;margin:0 auto"><button class="btn glass" data-acc="plan">View account</button><button class="btn white" data-close="1">Start filming</button></div>
     ${first && first.id ? `<p style="margin:16px 0 0"><button class="linkbtn" data-receipt="${esc(first.id)}">Download invoice (PDF)</button></p>` : ''}</div>`;
 }
 // ---------- Accounts: the SERVER owns identity, plan and billing ----------
@@ -1927,7 +1946,7 @@ function renderSignIn(opts = {}) {
   signinNext = opts.next || null; signinPlans = opts.plansAfter ? { reason:opts.reason } : null;
   const nudge = signinNext || signinPlans;
   sheet.innerHTML = XBTN + `<div class="co"><div class="signin">${opts.reason ? `<div class="reason">${LOCK_SVG}${esc(opts.reason)}</div>` : ''}<h2>${nudge ? 'Sign up to upgrade' : 'Sign in to Filmroom'}</h2>
-    <p class="sub">${signinPlans ? 'Pro looks and full-resolution exports come with a plan. Create a free account to get started, or sign in to pick up where you left off.' : signinNext ? 'Create a free account to buy a plan. It stays with you on any device, and you can manage billing any time.' : 'Your plan is tied to your account, so Pro works on any device and you can manage billing any time.'}</p><div class="gbox" id="gbox"></div>
+    <p class="sub">${signinPlans ? 'Pro looks and more file formats come with a plan. Create a free account to get started, or sign in to pick up where you left off.' : signinNext ? 'Create a free account to buy a plan. It stays with you on any device, and you can manage billing any time.' : 'Your plan is tied to your account, so Pro works on any device and you can manage billing any time.'}</p><div class="gbox" id="gbox"></div>
     <p class="fine">By continuing, you agree to our <a href="terms/" target="_blank" rel="noopener">Terms of Service</a> and <a href="privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</p>
     ${GOOGLE_CLIENT_ID ? '' : '<p class="demo"><b>Local test mode:</b> signs in as a demo account on your own machine.</p>'}</div></div>`;
   const box = $('gbox');
@@ -1974,7 +1993,7 @@ function paneUsage() {
   return `<div class="asec first"><h4>Today</h4>${L.downloadsPerDay ? meter('Downloads', used, L.downloadsPerDay) : row('Downloads', 'Unlimited')}${meter('Photos open', photos.length, L.photos)}${L.downloadsPerDay ? '<p class="hint">The download count resets at midnight.</p>' : ''}</div>
     <div class="asec"><h4>What your ${esc(PLANS[plan].name)} plan allows</h4>
       ${row('Downloads per day', L.downloadsPerDay ? L.downloadsPerDay : 'Unlimited')}${row('File size', `up to ${L.fileMB} MB`)}${row('Resolution', `up to ${L.megapixels} megapixels`)}${row('Export size', L.exportPx ? `up to ${L.exportPx}px` : 'Full resolution')}
-      ${row('Export formats', esc(fmts))}${row('Film looks', L.allLooks ? 'All 14' : '5, plus Original')}${row('Download all (ZIP)', L.zipMax ? `up to ${L.zipMax} photos` : 'Not included')}</div>`;
+      ${row('Export formats', esc(fmts))}${row('Film looks', L.allLooks ? 'All 24' : '5, plus Original')}${row('Download all (ZIP)', L.zipMax ? `up to ${L.zipMax} photos` : 'Not included')}</div>`;
 }
 function renderAccount() {
   if (!user) return renderSignIn();

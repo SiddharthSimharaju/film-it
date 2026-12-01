@@ -59,7 +59,7 @@ async function buy(id) { await devGrant(win.localStorage.getItem('filmroom.token
 async function download() { const n = win.__dl.length; $$('#dl').click(); await until(() => win.__dl.length > n || modalOpen() || /Couldn|used all/.test(toastText()), 8000); await sleep(150); return win.__dl.length > n; }
 async function blobDims(b) { const bm = await createImageBitmap(b); const r = [bm.width, bm.height]; bm.close(); return r; }
 const IDS = ['ORIG', 'PROV', 'VELV', 'REAL', 'S400', 'ACRS', 'P400', 'TRIX', 'EKTR', 'P160', 'P800', 'KODA', 'HP5', '400H', 'EKTA', 'TM4', 'POLA', 'ASTI', 'P4X', 'XPRO', 'XTRA', 'TM1', 'SENS', 'FP', 'FPN'];
-const lookBtn = id => $all('#strip .film')[IDS.indexOf(id)];
+const lookBtn = id => $$(`#strip .film[data-id="${id}"]`);
 const unzipNames = async b => { const u = new Uint8Array(await b.arrayBuffer()), dv = new DataView(u.buffer), n = []; for (let i = 0; i < u.length - 30;) { if (dv.getUint32(i, true) === 0x04034b50) { const nl = dv.getUint16(i + 26, true), el = dv.getUint16(i + 28, true), cs = dv.getUint32(i + 18, true); n.push(new TextDecoder().decode(u.subarray(i + 30, i + 30 + nl))); i += 30 + nl + el + cs; } else i++; } return n; };
 const hash = async (algo, buf) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest(algo, buf))));
 
@@ -71,8 +71,8 @@ const hash = async (algo, buf) => btoa(String.fromCharCode(...new Uint8Array(awa
     const r = reason(), ok = nPhotos() === 25 && /Free allows 25 photos at once/.test(r) && /25 of 25 photos/.test($$('#pcount').textContent); closeAll(); return { pass: ok, detail: `${nPhotos()} photos; ${r}` };
   });
   await boot();
-  await check('BR-F2', 'Free: a file over 20 MB is refused before decoding', async () => {
-    await upload([new File([new Uint8Array(21 * MB)], 'huge.jpg', { type: 'image/jpeg' })]); const t = toastText(); return { pass: nPhotos() === 0 && /over 20 MB/.test(t), detail: t };
+  await check('BR-F2', 'Free: a file over 50 MB is refused before decoding', async () => {
+    await upload([new File([new Uint8Array(51 * MB)], 'huge.jpg', { type: 'image/jpeg' })]); const t = toastText(); return { pass: nPhotos() === 0 && /over 50 MB/.test(t), detail: t };
   });
   await check('BR-F3', 'Free: more than 24 megapixels is refused from the file header (6001 x 4001)', async () => {
     await upload([pngHeader(6001, 4001, 'big.png')]); const t = toastText(); return { pass: nPhotos() === 0 && /over 24 megapixels/.test(t), detail: t };
@@ -92,8 +92,8 @@ const hash = async (algo, buf) => btoa(String.fromCharCode(...new Uint8Array(awa
     return { pass: ok, detail: `${done} downloads, left: ${left}; ${r}` };
   });
   await boot();
-  await check('BR-F7', 'Free: exports are capped at 1024px (3000 x 2000 becomes 1024 x 683)', async () => {
-    await upload([await png(3000, 2000, 'big.png')]); await download(); const [w, h] = await blobDims(win.__blobs.at(-1)); return { pass: w === 1024 && h === 683, detail: `${w} x ${h}` };
+  await check('BR-F7', 'Free: exports keep the photo\'s original size (3000 x 2000 stays 3000 x 2000), with no resolution cap and no upgrade nag about it', async () => {
+    await upload([await png(3000, 2000, 'big.png')]); await download(); const [w, h] = await blobDims(win.__blobs.at(-1)); return { pass: w === 3000 && h === 2000 && !/full resolution/i.test(toastText() || ''), detail: `${w} x ${h}` };
   });
   await check('ACC-8', 'Before/After switch: Before shows the untouched photo, and Download always saves the edit', async () => {
     await boot(); await upload([await png(64, 48, 'ba.png')]);
@@ -156,8 +156,8 @@ const hash = async (algo, buf) => btoa(String.fromCharCode(...new Uint8Array(awa
     const batch = []; for (let i = 0; i < 8; i++) batch.push(await png(8, 8, `k${i}.png`)); await upload(batch); return { pass: kept && nPhotos() === 8, detail: `${nPhotos()} photos accepted while cancelled-but-active` };
   });
   await boot(async () => { const tk = await devLogin(); await devGrant(tk, { plan: 'monthly', cancelAtPeriodEnd: true, nextBillingDate: Date.now() - 86400000 }); localStorage.setItem('filmroom.token', tk); });
-  await check('BR-B2', 'A lapsed cancelled subscription is Free again (the Free 1024px export cap applies)', async () => {
-    await upload([await png(3000, 2000, 'lapsed.png')]); await download(); const [w, h] = await blobDims(win.__blobs.at(-1)); closeAll(); return { pass: w === 1024 && h === 683, detail: `${w} x ${h}` };
+  await check('BR-B2', 'A lapsed cancelled subscription is Free again (the account shows the Free plan)', async () => {
+    await sleep(600); await openAcct(); const t = $$('.sheet').textContent; closeAll(); return { pass: /Current plan\s*Free/.test(t), detail: t.replace(/\s+/g, ' ').slice(0, 200) };
   });
   await boot();
   await check('BR-B3', 'Daily counters cannot be reset by winding the clock back (up to 2 days; beyond that only a server can know)', async () => {
@@ -187,7 +187,7 @@ const hash = async (algo, buf) => btoa(String.fromCharCode(...new Uint8Array(awa
   await boot(); await signIn();
   await check('ACC-3', 'Usage tab shows the real counts (1 download, 2 photos open) and this plan\'s limits; no upload counter', async () => {
     await upload([await png(8, 8, 'a.png'), await png(8, 8, 'b.png')]); await download(); await openAcct('usage'); const t = $$('.apane').textContent.replace(/\s+/g, ' '); closeAll();
-    return { pass: !/Uploads/.test(t) && /Downloads\s*1 \/ 10/.test(t) && /Photos open\s*2 \/ 25/.test(t) && /Downloads per day\s*10/.test(t) && /File size\s*up to 20 MB/.test(t) && /Export size\s*up to 1024px/.test(t) && /Download all \(ZIP\)\s*Not included/.test(t), detail: t.slice(0, 240) };
+    return { pass: !/Uploads/.test(t) && /Downloads\s*1 \/ 10/.test(t) && /Photos open\s*2 \/ 25/.test(t) && /Downloads per day\s*10/.test(t) && /File size\s*up to 50 MB/.test(t) && /Export size\s*Full resolution/.test(t) && /Download all \(ZIP\)\s*Not included/.test(t), detail: t.slice(0, 240) };
   });
   await boot(); await signIn(); await buy('monthly');
   await check('ACC-4', 'Account removal: refused while a subscription is active; allowed after cancelling; clears the saved data and signs out', async () => {
@@ -374,6 +374,17 @@ const hash = async (algo, buf) => btoa(String.fromCharCode(...new Uint8Array(awa
     await tap(); await tap(); const dbl = scaleOf(); await tap(); await tap(); const dblOut = scaleOf();
     const box1 = R('#drop'), same = Math.abs(box1.width - box0.width) < 1 && Math.abs(box1.height - box0.height) < 1;
     return { pass: noPageZoom && inZ > 1.8 && inZ < 2.2 && pastOut === 1 && maxZ === 8 && noGap && fit === 1 && dbl === 2.5 && dblOut === 1 && same, detail: `page zoom blocked ${noPageZoom}; pinch out ${inZ}x; pinch in past fitted size stops at ${pastOut}x; far pinch out stops at ${maxZ}x; dragging leaves no gap ${noGap}; back to fit ${fit}x; double-tap ${dbl}x then ${dblOut}x; photo box unchanged ${same}` };
+  });
+
+  await check('SHELF-1', 'The film shelf is grouped by how looks look: every look is on it exactly once, the 6 free ones (Original + 5) come first, then the 19 Pro looks, each group has a short label, and similar looks sit together (all the black and white ones are together in their bucket)', async () => {
+    const btns = $all('#strip .film'), ids = btns.map(b => b.dataset.id), free = ['ORIG', 'PROV', 'VELV', 'REAL', 'S400', 'ACRS'];
+    const once = ids.length === 25 && new Set(ids).size === 25 && IDS.every(i => ids.includes(i));
+    const freeFirst = ids.slice(0, 6).every(i => free.includes(i)) && ids.slice(6).every(i => !free.includes(i));
+    const labels = $all('#strip .grpdiv').map(e => e.textContent.trim()), expected = ['Natural', 'Vivid', 'B&W', 'Soft & warm', 'Colour', 'Retro', 'B&W'];
+    const bw = ['TRIX', 'HP5', 'TM1', 'TM4'].map(i => ids.indexOf(i)).sort((a, b) => a - b), bwTogether = bw[3] - bw[0] === 3, softTogether = (() => { const p = ['400H', 'P160', 'P400', 'P800', 'FP', 'POLA'].map(i => ids.indexOf(i)).sort((a, b) => a - b); return p[5] - p[0] === 5; })();
+    const grouped = btns.every(b => /\(.+\)$/.test(b.title) || b.dataset.id === 'ORIG'), div = $all('#strip .shelfdiv').length === 1;
+    const clicked = (() => { lookBtn('ACRS').click(); return true; })();
+    return { pass: once && freeFirst && JSON.stringify(labels) === JSON.stringify(expected) && bwTogether && softTogether && grouped && div && clicked, detail: `order ${ids.join(' ')}; labels ${labels.join(' / ')}; each look once ${once}, free first ${freeFirst}, one free|Pro divider ${div}` };
   });
 
   await check('MOB-12', 'Phone: the slider bar is drawn on the track itself as a slim bar with rounded ends (Chrome and Firefox), not painted on the tall touch box, whose ends would be square; the touch box itself has no background', async () => {
