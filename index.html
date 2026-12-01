@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-D798hDx3yYFZNJS3rW5dFQ37a31etDC7IRV6Bgrw0iI=' 'sha256-+CUWN4HMSYvwq8OUVwOFayE0UbXPR7P2yJpoBu0apNU=' 'sha256-IoU3BCA0f6q/o+rHs3ayG7dyZAZeNd53Jo9cuBo0gfk=' https://accounts.google.com/gsi/client https://www.googletagmanager.com/gtag/js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://accounts.google.com/gsi/ https://filmroom-api.siddharth-simharaju.workers.dev http://localhost:8787 https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-D798hDx3yYFZNJS3rW5dFQ37a31etDC7IRV6Bgrw0iI=' 'sha256-UVeV54CU8TK0pPjycxtit/oaE4rn02EH1zokQU8MFQo=' 'sha256-IoU3BCA0f6q/o+rHs3ayG7dyZAZeNd53Jo9cuBo0gfk=' https://accounts.google.com/gsi/client https://www.googletagmanager.com/gtag/js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://accounts.google.com/gsi/ https://filmroom-api.siddharth-simharaju.workers.dev http://localhost:8787 https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin">
 <!-- Clickjacking guard: the page stays hidden unless it is the top window or framed by our own origin. -->
 <style id="antiframe">html{display:none!important}</style>
@@ -251,6 +251,7 @@
   .lockbadge svg { width:12px; height:12px; }
   body.is-pro .lockbadge, body.is-pro .shelfdiv { display:none; }
   .grpdiv { flex:none; width:20px; align-self:stretch; display:flex; align-items:center; justify-content:center; margin:6px 2px 28px 4px; border-left:1px solid rgba(255,255,255,.1); }
+  body:not(.is-pro) .grpdiv.afterdiv { border-left:0; }                                     /* right after the Free | Pro divider that line is enough (Pro accounts do not see that divider, so they keep this one) */
   .grpdiv span { writing-mode:vertical-rl; transform:rotate(180deg); white-space:nowrap; font-size:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:rgba(255,255,255,.64); }
   .shelfdiv { flex:none; width:1px; align-self:stretch; margin:14px 16px 30px; background:linear-gradient(180deg,transparent,rgba(255,255,255,.28),transparent); }
   .protag { display:none; padding:2px 8px; border-radius:6px; background:#fff; color:var(--ink); font-size:11px; font-weight:700; letter-spacing:.04em; }
@@ -965,7 +966,7 @@ FILMS.forEach((f, i) => {
   b.onclick = () => select(f, b);
   if (i > 0 && !FREE_LOOKS.includes(f.id) && FREE_LOOKS.includes(FILMS[i - 1].id)) { const d = document.createElement('i'); d.className = 'shelfdiv'; d.title = 'Pro looks'; strip.appendChild(d); }        // free | Pro
   const grp = GROUP_OF[f.id];
-  if (grp && (i === 0 || GROUP_OF[FILMS[i - 1].id] !== grp || FREE_LOOKS.includes(f.id) !== FREE_LOOKS.includes(FILMS[i - 1].id))) { const g = document.createElement('i'); g.className = 'grpdiv'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = `<span>${grp.replace('&', '&amp;')}</span>`; strip.appendChild(g); }   // a label before each group of similar looks
+  if (grp && (i === 0 || GROUP_OF[FILMS[i - 1].id] !== grp || FREE_LOOKS.includes(f.id) !== FREE_LOOKS.includes(FILMS[i - 1].id))) { const g = document.createElement('i'); g.className = 'grpdiv' + (i > 0 && FREE_LOOKS.includes(f.id) !== FREE_LOOKS.includes(FILMS[i - 1].id) ? ' afterdiv' : ''); g.setAttribute('aria-hidden', 'true'); g.innerHTML = `<span>${grp.replace('&', '&amp;')}</span>`; strip.appendChild(g); }   // a label before each group of similar looks
   strip.appendChild(b);
 });
 
