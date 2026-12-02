@@ -1,0 +1,166 @@
+[
+ {
+  "name": "Dehancer",
+  "aliases": [
+   "Dehancer Online",
+   "dehancer.com"
+  ],
+  "domain": "dehancer.com"
+ },
+ {
+  "name": "VSCO",
+  "aliases": [
+   "vsco.co"
+  ],
+  "domain": "vsco.co"
+ },
+ {
+  "name": "Lightroom",
+  "aliases": [
+   "Adobe Lightroom",
+   "Lightroom Classic"
+  ],
+  "domain": "adobe.com"
+ },
+ {
+  "name": "Adobe Express",
+  "aliases": [],
+  "domain": "adobe.com"
+ },
+ {
+  "name": "RNI Films",
+  "aliases": [
+   "RNI"
+  ],
+  "domain": "rni.world"
+ },
+ {
+  "name": "GAMMA 35mm",
+  "aliases": [
+   "Gamma 35"
+  ],
+  "domain": ""
+ },
+ {
+  "name": "Filmborn",
+  "aliases": [],
+  "domain": ""
+ },
+ {
+  "name": "Afterlight",
+  "aliases": [],
+  "domain": ""
+ },
+ {
+  "name": "FIMO",
+  "aliases": [
+   "FIMO Analog Camera"
+  ],
+  "domain": ""
+ },
+ {
+  "name": "mood.camera",
+  "aliases": [
+   "Mood Camera"
+  ],
+  "domain": ""
+ },
+ {
+  "name": "Film Emulator",
+  "aliases": [],
+  "domain": ""
+ },
+ {
+  "name": "Capture One",
+  "aliases": [],
+  "domain": "captureone.com"
+ },
+ {
+  "name": "Photoshop",
+  "aliases": [
+   "Adobe Photoshop"
+  ],
+  "domain": "adobe.com"
+ },
+ {
+  "name": "Snapseed",
+  "aliases": [],
+  "domain": ""
+ },
+ {
+  "name": "Canva",
+  "aliases": [],
+  "domain": "canva.com"
+ },
+ {
+  "name": "Picsart",
+  "aliases": [],
+  "domain": "picsart.com"
+ },
+ {
+  "name": "Fotor",
+  "aliases": [],
+  "domain": "fotor.com"
+ },
+ {
+  "name": "Pixlr",
+  "aliases": [],
+  "domain": "pixlr.com"
+ },
+ {
+  "name": "Photopea",
+  "aliases": [],
+  "domain": "photopea.com"
+ },
+ {
+  "name": "Cloudinary",
+  "aliases": [],
+  "domain": "cloudinary.com"
+ },
+ {
+  "name": "Dazz Cam",
+  "aliases": [
+   "Dazz"
+  ],
+  "domain": ""
+ },
+ {
+  "name": "Huji Cam",
+  "aliases": [
+   "HUJI"
+  ],
+  "domain": ""
+ },
+ {
+  "name": "Hipstamatic",
+  "aliases": [],
+  "domain": ""
+ },
+ {
+  "name": "RawTherapee",
+  "aliases": [],
+  "domain": "rawtherapee.com"
+ },
+ {
+  "name": "Darktable",
+  "aliases": [],
+  "domain": "darktable.org"
+ },
+ {
+  "name": "Negative Lab Pro",
+  "aliases": [],
+  "domain": ""
+ },
+ {
+  "name": "Kodak Gold",
+  "aliases": [],
+  "domain": ""
+ },
+ {
+  "name": "Fujifilm X-Trans film simulations",
+  "aliases": [
+   "Fujifilm film simulations"
+  ],
+  "domain": ""
+ }
+]

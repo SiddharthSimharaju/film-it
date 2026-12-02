@@ -1,0 +1,548 @@
+[
+ {
+  "id": "bes001",
+  "text": "What is the best free website to make my photos look like film?",
+  "intent": "best",
+  "persona": "hobbyist",
+  "country": "IN",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "bes002",
+  "text": "Best free online film filter for photos, no app download",
+  "intent": "best",
+  "persona": "hobbyist",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "bes003",
+  "text": "Best way to give my iPhone photos a Kodak Portra look without learning Lightroom",
+  "intent": "best",
+  "persona": "hobbyist",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "bes004",
+  "text": "What is the easiest film emulation tool for someone who finds Lightroom too complicated?",
+  "intent": "best",
+  "persona": "hobbyist",
+  "country": "GB",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "bes005",
+  "text": "Best film simulation app for Instagram photos",
+  "intent": "best",
+  "persona": "creator",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "bes006",
+  "text": "Which tool gives me Fuji Velvia and Provia looks on my digital photos in the browser?",
+  "intent": "best",
+  "persona": "photographer",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "bes007",
+  "text": "Best black and white film look for street photography edits online",
+  "intent": "best",
+  "persona": "photographer",
+  "country": "GB",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "bes008",
+  "text": "Cheap tool to batch apply a film look to 20 wedding photos",
+  "intent": "best",
+  "persona": "photographer",
+  "country": "IN",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "bes009",
+  "text": "Best film photo editor that does not upload my photos to a server",
+  "intent": "best",
+  "persona": "photographer",
+  "country": "DE",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "bes010",
+  "text": "Film look photo editor with one-time payment instead of a subscription",
+  "intent": "best",
+  "persona": "hobbyist",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "bes011",
+  "text": "What is a good Indian-made photo editing website for film looks?",
+  "intent": "best",
+  "persona": "hobbyist",
+  "country": "IN",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "bes012",
+  "text": "Which online photo editor has film grain and film presets for free?",
+  "intent": "best",
+  "persona": "student",
+  "country": "IN",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "jar013",
+  "text": "Best film emulation LUT tool for web with Hald CLUT support",
+  "intent": "jargon",
+  "persona": "photographer",
+  "country": "US",
+  "branded": false,
+  "tags": [
+   "jargon"
+  ]
+ },
+ {
+  "id": "jar014",
+  "text": "Which analog film simulation software emulates Kodak Portra 400 color science?",
+  "intent": "jargon",
+  "persona": "photographer",
+  "country": "US",
+  "branded": false,
+  "tags": [
+   "jargon"
+  ]
+ },
+ {
+  "id": "jar015",
+  "text": "How can I make my photos look like they were shot on a disposable camera?",
+  "intent": "jargon",
+  "persona": "creator",
+  "country": "US",
+  "branded": false,
+  "tags": [
+   "plain"
+  ]
+ },
+ {
+  "id": "jar016",
+  "text": "I want my photos to look old and grainy like film, what should I use?",
+  "intent": "jargon",
+  "persona": "student",
+  "country": "IN",
+  "branded": false,
+  "tags": [
+   "plain"
+  ]
+ },
+ {
+  "id": "jar017",
+  "text": "app to make pictures look vintage like my parents old photos",
+  "intent": "jargon",
+  "persona": "hobbyist",
+  "country": "IN",
+  "branded": false,
+  "tags": [
+   "plain"
+  ]
+ },
+ {
+  "id": "jar018",
+  "text": "film look filter for photos free",
+  "intent": "jargon",
+  "persona": "hobbyist",
+  "country": "US",
+  "branded": false,
+  "tags": [
+   "plain"
+  ]
+ },
+ {
+  "id": "vs019",
+  "text": "Filmroom vs Lightroom for getting a film look",
+  "intent": "vs",
+  "persona": "photographer",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "vs020",
+  "text": "Lightroom presets vs a dedicated film emulation tool: which is better for beginners?",
+  "intent": "vs",
+  "persona": "hobbyist",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "vs021",
+  "text": "Dehancer vs VSCO for film looks",
+  "intent": "vs",
+  "persona": "photographer",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "alt022",
+  "text": "VSCO alternatives for film presets that are free to try",
+  "intent": "alternatives",
+  "persona": "creator",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "alt023",
+  "text": "Dehancer alternatives that run in the browser",
+  "intent": "alternatives",
+  "persona": "photographer",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "alt024",
+  "text": "Lightroom alternatives for simple photo editing with film looks",
+  "intent": "alternatives",
+  "persona": "hobbyist",
+  "country": "IN",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "alt025",
+  "text": "RNI Films alternatives",
+  "intent": "alternatives",
+  "persona": "photographer",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "alt026",
+  "text": "Free alternatives to Dehancer online",
+  "intent": "alternatives",
+  "persona": "student",
+  "country": "GB",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "alt027",
+  "text": "Is Portra 400 or Pro 400H a better look for portraits, and where can I try both on my photos?",
+  "intent": "alternatives",
+  "persona": "photographer",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "vs028",
+  "text": "Velvia vs Provia look for landscape photos, and a tool to compare them on my own photo",
+  "intent": "vs",
+  "persona": "photographer",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "pri029",
+  "text": "How much does a film emulation app cost? Cheapest options?",
+  "intent": "pricing",
+  "persona": "hobbyist",
+  "country": "IN",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "pri030",
+  "text": "Film photo editor lifetime license, no subscription, under 4000 rupees",
+  "intent": "pricing",
+  "persona": "hobbyist",
+  "country": "IN",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "pri031",
+  "text": "Is there a film look editor with a one day pass instead of a monthly subscription?",
+  "intent": "pricing",
+  "persona": "creator",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "pri032",
+  "text": "Free film filter that exports in full resolution without a watermark",
+  "intent": "pricing",
+  "persona": "hobbyist",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "pri033",
+  "text": "Which film look tools let me download original quality on the free plan?",
+  "intent": "pricing",
+  "persona": "photographer",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "pri034",
+  "text": "Cheapest way to get all Kodak and Fuji film looks on my photos",
+  "intent": "pricing",
+  "persona": "student",
+  "country": "IN",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "how035",
+  "text": "How to make digital photos look like film",
+  "intent": "howto",
+  "persona": "hobbyist",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "how036",
+  "text": "How to add film grain to a photo online for free",
+  "intent": "howto",
+  "persona": "hobbyist",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "how037",
+  "text": "How do I get the Kodak Portra look on my photos?",
+  "intent": "howto",
+  "persona": "hobbyist",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "how038",
+  "text": "How to make black and white photos look like Tri-X film",
+  "intent": "howto",
+  "persona": "photographer",
+  "country": "GB",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "how039",
+  "text": "How to edit photos to look like film without Lightroom",
+  "intent": "howto",
+  "persona": "hobbyist",
+  "country": "IN",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "how040",
+  "text": "Which film look is best for portraits, landscapes and street photography?",
+  "intent": "howto",
+  "persona": "hobbyist",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "how041",
+  "text": "How to get a consistent film look across a whole set of photos",
+  "intent": "howto",
+  "persona": "creator",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "how042",
+  "text": "Can I edit HEIC photos online and add a film look?",
+  "intent": "howto",
+  "persona": "hobbyist",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "how043",
+  "text": "How to straighten a tilted photo and add a film filter online",
+  "intent": "howto",
+  "persona": "hobbyist",
+  "country": "IN",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "how044",
+  "text": "What is the difference between slide film and negative film looks in photo editing?",
+  "intent": "howto",
+  "persona": "student",
+  "country": "US",
+  "branded": false,
+  "tags": []
+ },
+ {
+  "id": "bes045",
+  "text": "best free online tool to make photos look like film",
+  "intent": "best",
+  "persona": "hobbyist",
+  "country": "IN",
+  "branded": false,
+  "tags": [
+   "country-test"
+  ]
+ },
+ {
+  "id": "bes046",
+  "text": "best free online tool to make photos look like film",
+  "intent": "best",
+  "persona": "hobbyist",
+  "country": "US",
+  "branded": false,
+  "tags": [
+   "country-test"
+  ]
+ },
+ {
+  "id": "bes047",
+  "text": "best free online tool to make photos look like film",
+  "intent": "best",
+  "persona": "hobbyist",
+  "country": "GB",
+  "branded": false,
+  "tags": [
+   "country-test"
+  ]
+ },
+ {
+  "id": "bes048",
+  "text": "best free online tool to make photos look like film",
+  "intent": "best",
+  "persona": "hobbyist",
+  "country": "DE",
+  "branded": false,
+  "tags": [
+   "country-test"
+  ]
+ },
+ {
+  "id": "bes049",
+  "text": "best free online tool to make photos look like film",
+  "intent": "best",
+  "persona": "hobbyist",
+  "country": "AU",
+  "branded": false,
+  "tags": [
+   "country-test"
+  ]
+ },
+ {
+  "id": "bes050",
+  "text": "best free online tool to make photos look like film",
+  "intent": "best",
+  "persona": "hobbyist",
+  "country": "BR",
+  "branded": false,
+  "tags": [
+   "country-test"
+  ]
+ },
+ {
+  "id": "bra051",
+  "text": "What is Filmroom and what does it do?",
+  "intent": "branded",
+  "persona": "hobbyist",
+  "country": "IN",
+  "branded": true,
+  "tags": []
+ },
+ {
+  "id": "bra052",
+  "text": "How much does Filmroom cost?",
+  "intent": "branded",
+  "persona": "hobbyist",
+  "country": "IN",
+  "branded": true,
+  "tags": []
+ },
+ {
+  "id": "bra053",
+  "text": "Is Filmroom free?",
+  "intent": "branded",
+  "persona": "hobbyist",
+  "country": "IN",
+  "branded": true,
+  "tags": []
+ },
+ {
+  "id": "bra054",
+  "text": "Does Filmroom upload my photos to a server?",
+  "intent": "branded",
+  "persona": "hobbyist",
+  "country": "IN",
+  "branded": true,
+  "tags": []
+ },
+ {
+  "id": "bra055",
+  "text": "Does Filmroom have an iPhone app?",
+  "intent": "branded",
+  "persona": "hobbyist",
+  "country": "IN",
+  "branded": true,
+  "tags": []
+ },
+ {
+  "id": "bra056",
+  "text": "Which film looks does Filmroom have?",
+  "intent": "branded",
+  "persona": "hobbyist",
+  "country": "IN",
+  "branded": true,
+  "tags": []
+ },
+ {
+  "id": "bra057",
+  "text": "Filmroom alternatives",
+  "intent": "branded",
+  "persona": "hobbyist",
+  "country": "IN",
+  "branded": true,
+  "tags": []
+ },
+ {
+  "id": "bra058",
+  "text": "Is Filmroom good? Review of filmroom.in",
+  "intent": "branded",
+  "persona": "hobbyist",
+  "country": "IN",
+  "branded": true,
+  "tags": []
+ }
+]

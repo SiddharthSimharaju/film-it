@@ -1,0 +1,8 @@
+{
+  "name": "filmroom-aeo",
+  "private": true,
+  "type": "module",
+  "description": "Measures how AI assistants talk about Filmroom: mentions, citations, recommendations, share of voice. Run by hand; needs your own API keys.",
+  "scripts": { "run": "node run.mjs", "report": "node report.mjs" },
+  "dependencies": { "@anthropic-ai/sdk": "latest" }
+}

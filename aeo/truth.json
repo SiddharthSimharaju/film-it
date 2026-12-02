@@ -1,0 +1,42 @@
+{
+ "prices": [
+  0,
+  79,
+  149,
+  1499,
+  3499,
+  125,
+  289
+ ],
+ "forbiddenNote": "Claims Filmroom does not make true. Edit when the product changes.",
+ "forbidden": [
+  {
+   "re": "app store|google play|play store|native (?:ios|android) app|download(?:able)? (?:the )?(?:ios|android) app",
+   "why": "Filmroom is a website (installable as a web app), not an App Store or Google Play app"
+  },
+  {
+   "re": "\\bAI[- ](?:powered|generated|based)|generative|machine learning",
+   "why": "Filmroom does not use AI to edit: the looks are colour lookup tables"
+  },
+  {
+   "re": "watermark",
+   "why": "Filmroom does not add a watermark"
+  },
+  {
+   "re": "upload(?:s|ed)? (?:your )?(?:photos?|images?) to (?:its|their|the) (?:servers?|cloud)|cloud[- ]based storage",
+   "why": "Photos are processed in the browser and never uploaded"
+  },
+  {
+   "re": "\\bRAW\\b files?",
+   "why": "Filmroom does not edit RAW files"
+  },
+  {
+   "re": "free trial|7[- ]day trial|14[- ]day trial",
+   "why": "There is a Free plan and a Day Pass, not a timed free trial"
+  },
+  {
+   "re": "requires? (?:an? )?(?:account|sign[- ]?up) (?:to|for) (?:edit|use|export)",
+   "why": "Editing and saving on Free needs no account"
+  }
+ ]
+}
