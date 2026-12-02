@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const LOOK_SLUGS = JSON.parse(fs.readFileSync(path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), 'research/film-looks-measured/data.json'), 'utf8')).looks.map(l => l.lut);
-const PAGES = ['film-looks', 'pricing', 'faq', 'guides/film-look-without-lightroom', 'compare', 'research/film-looks-measured', ...LOOK_SLUGS.map(s => `film-looks/${s}`)];
+const PAGES = ['film-looks', 'pricing', 'faq', 'guides/film-look-without-lightroom', 'compare', 'guides/simple-photo-editing-apps', 'research/film-looks-measured', ...LOOK_SLUGS.map(s => `film-looks/${s}`)];
 const app = read('index.html');
 
 const jsonLd = html => [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(m => JSON.parse(m[1]));
@@ -118,4 +118,30 @@ test('seo: every page has breadcrumb markup and a "keep reading" block; unknown 
   for (const p of PAGES) { const h = read(`${p}/index.html`); assert.ok(jsonLd(h).some(j => j['@type'] === 'BreadcrumbList'), p + ': breadcrumbs'); assert.ok(h.includes('class="crumbs"') && h.includes('Keep reading'), p + ': crumbs and related links'); }
   const nf = read('404.html'); assert.match(nf, /name="robots" content="noindex"/); for (const m of nf.matchAll(/href="(\/[^"]*)"/g)) assert.ok(exists(m[1]), '404 link ' + m[1]);
   assert.equal((app.match(/<h1[ >]/g) || []).length, 1, 'one h1 in the app page'); assert.ok(/<h1 class="logo display">/.test(app));
+});
+
+test('indexing: the IndexNow key file matches its name, is public at the site root, and the submit script reads the sitemap', () => {
+  const keys = fs.readdirSync(ROOT).filter(f => /^[0-9a-f]{32}\.txt$/.test(f)); assert.equal(keys.length, 1, 'exactly one key file');
+  assert.equal(read(keys[0]).trim(), keys[0].replace('.txt', ''), 'the file contains its own name, which is what IndexNow checks');
+  const out = execFileSync('python3', [path.join(ROOT, 'tools/indexnow.py'), '--dry-run'], { encoding: 'utf8' }); assert.match(out, /3\d URLs, key file https:\/\/filmroom\.in\//);
+});
+
+test('geo: every content page opens with a direct, quotable answer, carries a visible update date and a dateModified, and lists its sources or numbers where they matter', () => {
+  const content = PAGES.filter(p => !p.startsWith('film-looks/'));
+  for (const p of [...content, ...LOOK_SLUGS.slice(0, 3).map(s => `film-looks/${s}`)]) {
+    const h = read(`${p}/index.html`), lead = /<p class="lead">(.*?)<\/p>/s.exec(h); assert.ok(lead && lead[1].length >= 60, `${p}: an answer-first lead paragraph`);
+    assert.match(h, /<p class="meta">Updated \d+ \w+ 202\d<\/p>/, `${p}: a visible update date`); assert.ok(jsonLd(h).some(j => j.dateModified), `${p}: dateModified in structured data`);
+  }
+  const research = read('research/film-looks-measured/index.html'); assert.ok((research.match(/href="https:\/\/(?!filmroom)/g) || []).length >= 4 && research.includes('id="sources"'), 'the research page cites its sources');
+  assert.ok((research.match(/\d+\.\d/g) || []).length >= 100, 'the research page is full of measured numbers');
+  const faq = read('faq/index.html'); assert.ok((faq.match(/<h2>/g) || []).length >= 18, 'the FAQ has many questions'); assert.ok(faq.includes('saturated') && faq.includes('faded blacks') && /keep skin-tone hue within 5 degrees/.test(faq), 'the FAQ carries measured answers');
+  for (const p of ['compare', 'pricing', 'guides/simple-photo-editing-apps']) assert.ok(read(`${p}/index.html`).includes('<table>'), p + ' has a table (assistants lift tables whole)');
+});
+test('aeo: each page type carries the structured data an assistant looks for, and llms.txt points at every top-level page', () => {
+  const types = f => jsonLd(read(f)).map(j => j['@type']);
+  assert.ok(types('pricing/index.html').includes('WebApplication') && types('faq/index.html').includes('FAQPage') && types('guides/film-look-without-lightroom/index.html').includes('HowTo'));
+  assert.ok(types('film-looks/index.html').includes('ItemList') && types('guides/simple-photo-editing-apps/index.html').includes('ItemList') && types('research/film-looks-measured/index.html').includes('Dataset') && types('research/film-looks-measured/index.html').includes('Article'));
+  const faqLd = jsonLd(read('faq/index.html')).find(j => j['@type'] === 'FAQPage'); assert.equal(faqLd.mainEntity.length, (read('faq/index.html').match(/<h2>(?!Keep reading)/g) || []).length, 'every question is in the FAQ markup');
+  const llms = read('llms.txt'); for (const p of PAGES.filter(p => !p.startsWith('film-looks/'))) assert.ok(llms.includes(`https://filmroom.in/${p}/`), `llms.txt lists ${p}`);
+  assert.ok(llms.includes('/film-looks/portra-400/'), 'llms.txt shows the per-look pages');
 });

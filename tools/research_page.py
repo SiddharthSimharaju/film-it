@@ -135,6 +135,10 @@ def build(names):
 <li>ΔE76 is a simple colour difference. More refined formulas exist and could shift small differences.</li>
 <li>Grain and the app's adjustment sliders are not part of this measurement.</li></ul>
 
+<h2 id="sources">Sources and references</h2>
+<ul><li>The look tables: <a href="https://rawpedia.rawtherapee.com/Film_Simulation">RawTherapee Film Simulation Collection</a> by Pat David, Pavlov Dmitry and Michael Ezra, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</li>
+<li>The colour space used for all comparisons: <a href="https://en.wikipedia.org/wiki/CIELAB_color_space">CIELAB colour space</a> (CIE 1976).</li>
+<li>The colour difference formula: <a href="https://en.wikipedia.org/wiki/Color_difference">colour difference (ΔE76)</a>.</li></ul>
 <h2 id="data">Data and how to cite</h2>
 <p>Download the data: <a href="{PATH}data.csv">CSV</a> · <a href="{PATH}data.json">JSON</a>. It is licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, like the tables it is derived from: please credit Filmroom and link to this page.</p>
 <p><b>Cite as:</b> Simharaju, S. (2026). <i>How 24 film looks change a photo, measured.</i> Filmroom. {SITE}{PATH}</p>

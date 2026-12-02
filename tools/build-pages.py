@@ -92,7 +92,7 @@ SEO = {  # path: (title, description). Titles stay near 60 characters so search 
 }
 SHORT = {'/pricing/': 'Pricing', '/film-looks/': 'Film looks', '/faq/': 'FAQ', '/guides/film-look-without-lightroom/': 'How to get a film look', '/compare/': 'Compare', '/research/film-looks-measured/': 'Research: looks measured'}
 RELATED = {'/pricing/': ['/faq/', '/film-looks/', '/compare/'], '/film-looks/': ['/guides/film-look-without-lightroom/', '/research/film-looks-measured/', '/pricing/'], '/faq/': ['/pricing/', '/film-looks/', '/compare/'],
-           '/guides/film-look-without-lightroom/': ['/film-looks/', '/research/film-looks-measured/', '/compare/'], '/compare/': ['/pricing/', '/film-looks/', '/faq/'], '/research/film-looks-measured/': ['/film-looks/', '/guides/film-look-without-lightroom/', '/pricing/']}
+           '/guides/film-look-without-lightroom/': ['/film-looks/', '/research/film-looks-measured/', '/compare/'], '/compare/': ['/guides/simple-photo-editing-apps/', '/pricing/', '/film-looks/'], '/research/film-looks-measured/': ['/film-looks/', '/guides/film-look-without-lightroom/', '/pricing/']}
 RELATED_LOOK = ['/film-looks/', '/research/film-looks-measured/', '/pricing/']
 
 def page(path, title, description, h1, lead, body, jsonld=None, priority='0.8', depth=None, short=None, related=None):
@@ -166,10 +166,54 @@ FAQ = [
  ('How do refunds and cancelling work?', 'You can ask for a refund within 7 days of a payment. Monthly and Yearly renew until you cancel, and you keep the plan until the end of what you paid for. The Day Pass and Lifetime are one-time payments.'),
  ('Who makes Filmroom?', 'Filmroom is a small independent project made by Siddharth Simharaju in Bangalore, India, built with Claude Code.'),
 ]
+_d = RESEARCH['data']['looks']; _nm = {l[0]: l[1] for l in LOOKS}; _c = [l for l in _d if not l['mono']]
+_sat = max(_c, key=lambda l: l['saturation_pct']); _lift = max(_d, key=lambda l: l['black_lift']); _con = max(_d, key=lambda l: l['contrast_pct'])
+_skin = sorted([l for l in _c if abs(l['skin_hue_deg']) <= 5], key=lambda l: abs(l['skin_hue_deg']))
+FAQ += [
+ ('Is Filmroom a simple photo editing app?', 'Yes, for one job. Filmroom is a simple photo editor for giving a photo a film look: pick a look, set its strength, add grain, crop or straighten, and download. It is not a full editor, so it does not remove objects, retouch skin or edit RAW files. See the comparison with other simple editors at https://filmroom.in/guides/simple-photo-editing-apps/.'),
+ ('Which Filmroom film look is the most saturated?', f'In our measurements of all 24 looks, {_nm[_sat["id"]]} makes colours the most intense of the colour looks ({research_page.sgn(_sat["saturation_pct"])}% saturation change on a palette of 108 typical photographic colours). The measurements and method are at https://filmroom.in/research/film-looks-measured/.'),
+ ('Which Filmroom look has the most contrast and the most faded blacks?', f'{_nm[_con["id"]]} has the steepest contrast ({research_page.sgn(_con["contrast_pct"])}%). {_nm[_lift["id"]]} fades blacks the most: pure black becomes lightness L* {research_page.num(_lift["black_lift"])}, while {sum(1 for l in _d if l["black_lift"] == 0)} of the 24 looks keep true black.'),
+ ('Which film looks keep skin tones natural?', 'In our measurements, ' + ', '.join(_nm[l['id']] for l in _skin) + f' keep skin-tone hue within 5 degrees of the original, so they are the safest choices for portraits. Full data: https://filmroom.in/research/film-looks-measured/.'),
+]
 page('/faq/', 'Filmroom FAQ: is it free, are photos uploaded, which formats, what does Pro cost',
      'Answers to common questions about Filmroom, the free online film photo editor: pricing, the Day Pass, privacy, file formats, quality, phones and how it differs from Lightroom.',
-     'Filmroom FAQ', 'Short answers to what people ask most.',
+     'Filmroom FAQ', 'Short answers to what people ask most about Filmroom, the free online film photo editor: price, privacy, file formats, quality and how it compares.',
      ''.join(f'<h2>{e(q)}</h2><p>{e(a)}</p>' for q, a in FAQ), [faq_ld(FAQ)], '0.9')
+
+# ------------------------------------------------------------------ simple photo editing apps (a fair roundup that says where Filmroom fits)
+APPS = [  # name, best for, runs on, cost model
+    ('Snapseed', 'Quick everyday edits with touch gestures', 'iPhone and Android', 'Free'),
+    ('Google Photos', 'One-tap fixes and simple edits to photos you already keep there', 'iPhone, Android and web', 'Free; some extra tools need a paid plan'),
+    ('Canva', 'Social posts, text and templates', 'Web, phone and desktop apps', 'Free tier and paid plan'),
+    ('Adobe Express', 'Quick designs, simple edits and filters', 'Web and phone', 'Free tier and paid plan'),
+    ('VSCO', 'Film-style presets and a consistent look', 'Phone apps and web', 'Free tier and paid membership'),
+    ('Pixlr', 'Editing in the browser without installing anything', 'Web and phone', 'Free with ads, and a paid plan'),
+    ('Photomator', 'Editing on Apple devices', 'iPhone, iPad and Mac', 'Paid'),
+    ('Lightroom', 'Full editing, RAW files and a photo library', 'Web, phone and desktop', 'Subscription'),
+    ('Filmroom', 'Giving a photo a film look in one click, with grain, crop and straighten', 'Any browser, installable as an app', 'Free plan; Day Pass ₹79; Pro from ₹149 a month'),
+]
+app_rows = ''.join(f'<tr><td><b>{e(n)}</b></td><td>{e(b)}</td><td>{e(r)}</td><td>{e(c)}</td></tr>' for n, b, r, c in APPS)
+page('/guides/simple-photo-editing-apps/', 'Simple Photo Editing Apps: How to Choose | Filmroom',
+     'A plain guide to simple photo editing apps (Snapseed, Google Photos, Canva, Adobe Express, VSCO, Pixlr, Lightroom, Filmroom): what each does best.',
+     'Simple photo editing apps: how to choose, and where Filmroom fits', '"Simple" means different things to different people. Here is what the popular simple editors are best at, and the one job Filmroom does.',
+     f'''<div class="summary"><h2>Quick answer</h2><ul>
+<li><b>Everyday fixes:</b> Snapseed or Google Photos.</li><li><b>Social posts and templates:</b> Canva or Adobe Express.</li><li><b>A film look in one click:</b> VSCO or Filmroom.</li><li><b>Full control, RAW or retouching:</b> Lightroom or Photoshop.</li>
+<li><b>Filmroom</b> does one thing, film looks, and is not a general editor.</li></ul></div>
+<h2>The apps at a glance</h2>
+<table><tr><th>App</th><th>Best for</th><th>Runs on</th><th>Cost</th></tr>{app_rows}</table>
+<p>Details and prices change, so check each product's own site. This table is a starting point, not a ranking.</p>
+<h2>What makes an editor simple?</h2>
+<ul><li><b>Few controls.</b> You can finish without learning a long list of sliders.</li><li><b>One-tap looks.</b> A style is applied for you and you only tune how strong it is.</li><li><b>No install and no account.</b> You can start in seconds.</li><li><b>Fast.</b> The first result appears straight away.</li></ul>
+<h2>Pick by what you want to do</h2>
+<ul><li><b>Fix a photo quickly</b> (brightness, crop, tidy a small thing): Snapseed or Google Photos.</li><li><b>Make a post</b> with text, a template or a background change: Canva or Adobe Express.</li><li><b>Edit in a browser</b> with no install: Pixlr, Adobe Express or Filmroom.</li><li><b>Make photos look like film:</b> Filmroom or VSCO. Filmroom has 24 film looks and a free plan; VSCO has a larger preset community.</li><li><b>Edit RAW files or manage a library:</b> Lightroom.</li></ul>
+<h2>Where Filmroom fits</h2>
+<p>Filmroom does one job: it gives a photo the look of film. You pick one of 24 looks, set how strong it is, add grain, crop or straighten, and download at the photo's original size. It runs in your browser and your photos never leave your device.</p>
+<p><b>It does not</b> remove objects, retouch skin, edit RAW files, make social templates or use AI to change a photo. If you need those, pick one of the editors above. Many people use a general editor for fixes and Filmroom for the final film look.</p>
+<h2>Try it in a minute</h2>
+<ol><li>Open <a href="/">filmroom.in</a> and drop in a photo.</li><li>Click a look on the shelf. The looks are grouped by how they look.</li><li>Lower the Filter slider if it is too strong, then download.</li></ol>
+<p>See the <a href="/compare/">comparison with Lightroom, VSCO and Dehancer</a> or <a href="/film-looks/">all 24 film looks</a>.</p>''',
+     [{'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Simple photo editing apps', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': a[0], 'description': a[1]} for i, a in enumerate(APPS)]}], '0.8',
+     short='Simple photo editing apps', related=['/compare/', '/film-looks/', '/pricing/'])
 
 # ------------------------------------------------------------------ guide
 page('/guides/film-look-without-lightroom/', 'How to make your photos look like film (without 30 sliders)',
@@ -332,7 +376,7 @@ def files():
         '# AI crawlers and assistants: explicitly welcome\n' + ''.join(f'User-agent: {b}\nAllow: /\nDisallow: /admin/\n\n' for b in ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'Bingbot', 'CCBot', 'Bytespider', 'Amazonbot', 'meta-externalagent', 'DuckAssistBot', 'cohere-ai']) +
         f'Sitemap: {SITE}/sitemap.xml\n')
     plan_lines = '\n'.join(f'- {n}: {"₹" + format(p, ",") if p else "₹0"} {per}. {s}' for n, p, per, s in PLANS)
-    look_lines = '\n'.join(f'- {l[1]} ({l[2]}, {"free" if l[3] else "Pro"}): {l[5]} Good for {l[6]}.' for l in LOOKS)
+    look_lines = '\n'.join(f'- [{l[1]}]({SITE}/film-looks/{SLUG[l[0]]}/) ({l[2]}, {"free" if l[3] else "Pro"}): {l[5]} Good for {l[6]}.' for l in LOOKS)
     research_lines = '\n'.join('- ' + t for t in RESEARCH['facts'])
     faq_lines = '\n'.join(f'**{q}**\n{a}\n' for q, a in FAQ)
     out['llms.txt'] = f'''# Filmroom
@@ -347,6 +391,7 @@ Filmroom (https://filmroom.in) is made by Siddharth Simharaju in Bangalore, Indi
 - [FAQ]({SITE}/faq/): common questions
 - [How to get a film look]({SITE}/guides/film-look-without-lightroom/): what makes a photo look like film and how to get it in four steps
 - [Compare]({SITE}/compare/): Filmroom next to Lightroom, VSCO and Dehancer, and when to use which
+- [Simple photo editing apps]({SITE}/guides/simple-photo-editing-apps/): Snapseed, Google Photos, Canva, Adobe Express, VSCO, Pixlr, Photomator, Lightroom and Filmroom: what each is best at, and where Filmroom fits
 - [Research: how 24 film looks change a photo, measured]({SITE}/research/film-looks-measured/): original measurements of colour, saturation, contrast, black point, warmth and skin-tone hue for every look, with CSV and JSON data (CC BY-SA 4.0)
 - One page per look, for example [{LOOKS[7][1]}]({SITE}/film-looks/{SLUG[LOOKS[7][0]]}/): what it looks like, what it suits, how it was measured, similar looks. Links are on the film looks page.
 - [Terms]({SITE}/terms/) and [Privacy]({SITE}/privacy/)
