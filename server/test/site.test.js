@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const PAGES = ['film-looks', 'pricing', 'faq', 'guides/film-look-without-lightroom', 'compare'];
+const PAGES = ['film-looks', 'pricing', 'faq', 'guides/film-look-without-lightroom', 'compare', 'research/film-looks-measured'];
 const app = read('index.html');
 
 const jsonLd = html => [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(m => JSON.parse(m[1]));
@@ -32,7 +32,7 @@ test('site: every page has one h1, a title, a description, a canonical URL on fi
 });
 
 test('site: every public page, including Terms and Privacy, has the same footer links', () => {
-  const links = ['/film-looks/', '/pricing/', '/faq/', '/guides/film-look-without-lightroom/', '/compare/', '/terms/', '/privacy/'];
+  const links = ['/film-looks/', '/pricing/', '/faq/', '/guides/film-look-without-lightroom/', '/compare/', '/research/film-looks-measured/', '/terms/', '/privacy/'];
   for (const f of [...PAGES.map(p => `${p}/index.html`), 'terms/index.html', 'privacy/index.html']) { const foot = /<div class="foot">(.*?)<\/div>/s.exec(read(f)); assert.ok(foot, f + ' has a footer'); for (const l of links) assert.ok(foot[1].includes(`href="${l}"`), `${f} footer links to ${l}`); }
 });
 
@@ -84,4 +84,17 @@ test('site: the film looks page lists exactly the looks on the shelf, with the r
 test('site: the one-sentence description is the same everywhere it appears', () => {
   const D = "Filmroom is a free online film photo editor. Pick from 24 film looks inspired by classic stocks (Portra, Velvia, Tri-X and more), add grain, crop and straighten, and download at the photo's original quality. It runs in your browser, so your photos never leave your device.";
   for (const [f, text] of [['llms.txt', read('llms.txt')], ['README.md', read('README.md')], ['index.html', app], ['structured data', JSON.stringify(jsonLd(app)[0].description)]]) assert.ok(text.includes(D) || text.includes(JSON.stringify(D).slice(1, -1)), f + ' uses the canonical description');
+});
+
+test('research: the measurements are reproducible from the look files, cover all 24 looks, and the page quotes the data exactly', () => {
+  assert.doesNotThrow(() => execFileSync('python3', [path.join(ROOT, 'tools/measure-looks.py'), '--check'], { stdio: 'pipe' }), 'run: python3 tools/measure-looks.py');
+  const d = JSON.parse(read('research/film-looks-measured/data.json')), ids = [...app.matchAll(/^\s{2}\{ id:'(\w+)',\s*label:'([^']+)'/gm)].map(m => m[1]).filter(i => i !== 'ORIG');
+  assert.deepEqual(d.looks.map(l => l.id).sort(), [...ids].sort(), 'same looks as the app'); assert.equal(d.looks.length, 24);
+  const csv = read('research/film-looks-measured/data.csv').trim().split('\n'); assert.equal(csv.length, 25, 'a header and 24 rows');
+  const page = read('research/film-looks-measured/index.html'), ds = jsonLd(page).find(j => j['@type'] === 'Dataset');
+  assert.ok(ds && ds.distribution.length === 2 && /creativecommons/.test(ds.license), 'dataset markup with downloads and a licence');
+  for (const l of d.looks) { assert.ok(page.includes(l.strength.toFixed(1)), `${l.id} colour change is on the page`); assert.ok(page.includes(l.black_lift.toFixed(1)), `${l.id} black lift is on the page`); }
+  for (const l of d.looks.filter(l => l.mono)) assert.ok(l.saturation_pct <= -99 && l.neutral_cast < 0.5, l.id + ' is black and white');
+  assert.ok(read('llms.txt').includes('Measured findings') && read('sitemap.xml').includes('/research/film-looks-measured/'));
+  for (const f of ['data.csv', 'data.json']) assert.ok(exists(`/research/film-looks-measured/${f}`));
 });

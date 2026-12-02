@@ -12,6 +12,9 @@ Edit the content below, run this script, commit the generated files.
 """
 import html, json, pathlib, sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import research_page
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = 'https://filmroom.in'
 UPDATED = '2 December 2026'
@@ -67,7 +70,7 @@ ABOUT_HTML = '''<h2 id="about">Who made Filmroom, and why</h2>
 <p>Early testers have already changed it. The looks are now grouped by how they look because a tester said most people do not know the film names. The one-day Day Pass exists because a tester asked for a way to edit a batch of photos for a day without a subscription.</p>
 <p>You can find Siddharth on <a href="https://github.com/SiddharthSimharaju">GitHub</a>. Feedback is welcome: contact details are in the <a href="/privacy/#contact">Privacy Policy</a>.</p>'''
 
-NAV = [('/film-looks/', 'Film looks'), ('/pricing/', 'Pricing'), ('/faq/', 'FAQ'), ('/guides/film-look-without-lightroom/', 'How to get a film look'), ('/compare/', 'Compare')]
+NAV = [('/film-looks/', 'Film looks'), ('/pricing/', 'Pricing'), ('/faq/', 'FAQ'), ('/guides/film-look-without-lightroom/', 'How to get a film look'), ('/compare/', 'Compare'), ('/research/film-looks-measured/', 'Research')]
 PAGES = []   # filled below: dict(path, title, description, h1, body, jsonld, priority)
 
 e = html.escape
@@ -123,7 +126,7 @@ page('/film-looks/', 'Filmroom film looks: Portra, Velvia, Tri-X and 21 more, ex
 <h2>Which look should I choose?</h2>
 <ul><li><b>Portraits and skin tones:</b> Portra 400, Portra 160, Pro 400H or Astia 100F.</li><li><b>Landscapes and travel:</b> Velvia 50, Provia 100F or Ektar 100.</li><li><b>Street and night:</b> Tri-X 400, HP5 Plus 400, X-Tra 800 or Kodachrome 64.</li><li><b>Nostalgia:</b> Polaroid 690, FP-100C or FP-100C Neg.</li><li><b>Not sure:</b> start with Portra 400 for people or Provia 100F for everything else, then lower the Filter slider until it feels right.</li></ul>
 <h2>About these looks</h2>
-<p>The looks are colour lookup tables sampled from real film stocks (the <a href="https://rawpedia.rawtherapee.com/Film_Simulation">RawTherapee Film Simulation Collection</a>, CC BY-SA 4.0). They approximate each film's character and are not the manufacturers' own processing. Film and brand names are used only to identify the look. Filmroom is not affiliated with or endorsed by Fujifilm, Kodak, Ilford or Polaroid.</p>
+<p>The looks are colour lookup tables sampled from real film stocks (the <a href="https://rawpedia.rawtherapee.com/Film_Simulation">RawTherapee Film Simulation Collection</a>, CC BY-SA 4.0). They approximate each film's character and are not the manufacturers' own processing. How each look changes colour and tone has been measured: <a href="/research/film-looks-measured/">see the research</a>. Film and brand names are used only to identify the look. Filmroom is not affiliated with or endorsed by Fujifilm, Kodak, Ilford or Polaroid.</p>
 ''' + ABOUT_HTML,
      [{'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Filmroom film looks', 'numberOfItems': len(LOOKS), 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': l[1], 'description': l[5], 'url': f'{SITE}/film-looks/#{l[0].lower()}'} for i, l in enumerate(LOOKS)]}], '0.9')
 
@@ -199,8 +202,15 @@ page('/compare/', 'Filmroom vs Lightroom, VSCO and Dehancer: which film look too
 <p>A common workflow is to do the heavy editing in a full editor, then use Filmroom for a final film look, or to use Filmroom alone for quick personal photos.</p>
 <p><a href="/">Try Filmroom free</a> · <a href="/pricing/">Pricing</a> · <a href="/film-looks/">All film looks</a></p>''', [], '0.7')
 
+# ------------------------------------------------------------------ research: measured from the look files (tools/measure-looks.py)
+RESEARCH = research_page.build({l[0]: l[1] for l in LOOKS})
+page('/research/film-looks-measured/', 'How 24 film looks change a photo, measured: saturation, contrast, warmth and skin tones',
+     'Original research: we measured how each of Filmroom\'s 24 film looks changes colour, saturation, contrast, black point, warmth and skin-tone hue, and which looks are most alike. Data and method included.',
+     'How 24 film looks change a photo, measured', 'The first side-by-side measurement of what each film look actually does to colour and tone, with the data to check it.',
+     RESEARCH['body'], RESEARCH['jsonld'], '0.9')
+
 # ------------------------------------------------------------------ rendering
-CSS_EXTRA = '<style>.crumbs{color:var(--muted);font-size:14px;margin:0 0 6px}.lead{font-size:18px;color:rgba(255,255,255,.9);margin:6px 0 18px}small{color:var(--muted);font-weight:400;font-size:.8em}img{border-radius:8px;background:rgba(255,255,255,.04)}ol{padding-left:22px}</style>'
+CSS_EXTRA = '<style>.chart{width:100%;height:auto;margin:10px 0}.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin:6px 0 0}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.note{color:var(--muted);font-size:14px}.crumbs{color:var(--muted);font-size:14px;margin:0 0 6px}.lead{font-size:18px;color:rgba(255,255,255,.9);margin:6px 0 18px}small{color:var(--muted);font-weight:400;font-size:.8em}img{border-radius:8px;background:rgba(255,255,255,.04)}ol{padding-left:22px}</style>'
 
 def render(p):
     url = SITE + p['path']; depth = p['path'].count('/') - 1
@@ -251,6 +261,7 @@ def files():
         f'Sitemap: {SITE}/sitemap.xml\n')
     plan_lines = '\n'.join(f'- {n}: {"₹" + format(p, ",") if p else "₹0"} {per}. {s}' for n, p, per, s in PLANS)
     look_lines = '\n'.join(f'- {l[1]} ({l[2]}, {"free" if l[3] else "Pro"}): {l[5]} Good for {l[6]}.' for l in LOOKS)
+    research_lines = '\n'.join('- ' + t for t in RESEARCH['facts'])
     faq_lines = '\n'.join(f'**{q}**\n{a}\n' for q, a in FAQ)
     out['llms.txt'] = f'''# Filmroom
 
@@ -264,6 +275,7 @@ Filmroom (https://filmroom.in) is made by Siddharth Simharaju in Bangalore, Indi
 - [FAQ]({SITE}/faq/): common questions
 - [How to get a film look]({SITE}/guides/film-look-without-lightroom/): what makes a photo look like film and how to get it in four steps
 - [Compare]({SITE}/compare/): Filmroom next to Lightroom, VSCO and Dehancer, and when to use which
+- [Research: how 24 film looks change a photo, measured]({SITE}/research/film-looks-measured/): original measurements of colour, saturation, contrast, black point, warmth and skin-tone hue for every look, with CSV and JSON data (CC BY-SA 4.0)
 - [Terms]({SITE}/terms/) and [Privacy]({SITE}/privacy/)
 
 ## Key facts
@@ -281,6 +293,9 @@ Filmroom (https://filmroom.in) is made by Siddharth Simharaju in Bangalore, Indi
 
 ## Film looks
 {look_lines}
+
+## Measured findings (from {SITE}/research/film-looks-measured/)
+{research_lines}
 
 ## FAQ
 {faq_lines}
