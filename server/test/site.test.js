@@ -31,6 +31,11 @@ test('site: every page has one h1, a title, a description, a canonical URL on fi
   const home = jsonLd(app)[0]; assert.equal(home['@type'], 'WebApplication'); assert.ok(app.includes('<link rel="canonical" href="https://filmroom.in/">'));
 });
 
+test('site: every public page, including Terms and Privacy, has the same footer links', () => {
+  const links = ['/film-looks/', '/pricing/', '/faq/', '/guides/film-look-without-lightroom/', '/compare/', '/terms/', '/privacy/'];
+  for (const f of [...PAGES.map(p => `${p}/index.html`), 'terms/index.html', 'privacy/index.html']) { const foot = /<div class="foot">(.*?)<\/div>/s.exec(read(f)); assert.ok(foot, f + ' has a footer'); for (const l of links) assert.ok(foot[1].includes(`href="${l}"`), `${f} footer links to ${l}`); }
+});
+
 test('site: the sitemap lists every page (and only pages that exist); robots.txt welcomes crawlers, hides /admin/ and points at the sitemap', () => {
   const sm = read('sitemap.xml'), locs = [...sm.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
   for (const p of PAGES) assert.ok(locs.includes(`https://filmroom.in/${p}/`), 'sitemap has ' + p);
