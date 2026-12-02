@@ -16,6 +16,7 @@ const WANT = [
   ['yearly',   'Filmroom Pro Yearly',  'saas', 'All 24 film looks, up to 100 MP, original-size export, all formats.',        rec(149900, 'Year')],
   ['lifetime', 'Filmroom Lifetime',    'digital_products', 'Pay once, use Filmroom Pro forever. Largest files (150 MB / 120 MP).', { type: 'one_time_price', currency: 'INR', price: 349900, tax_inclusive: true }],
 ];
+WANT.push(['day', 'Filmroom Day Pass', 'digital_products', 'All 24 film looks, original-size export, all formats and unlimited downloads for 24 hours. One payment, no renewal.', { type: 'one_time_price', currency: 'INR', price: 7900, tax_inclusive: true }]);
 const existing = {};
 for (let page = 0; ; page++) {                                  // reuse a product created by an earlier run instead of duplicating it
   const r = await call('GET', `/products?page_size=100&page_number=${page}`); const items = r.items || r;
@@ -28,4 +29,5 @@ for (const [plan, name, tax_category, description, price] of WANT) {
   console.log(`${existing[plan] ? 'found  ' : 'created'} ${plan.padEnd(8)} ${ids[plan]}`);
 }
 console.log(`\nPut these in server/wrangler.jsonc under "vars", and set "DODO_ENV": "${env}":\n`);
-console.log(`    "PRODUCT_MONTHLY": "${ids.monthly}",\n    "PRODUCT_YEARLY": "${ids.yearly}",\n    "PRODUCT_LIFETIME": "${ids.lifetime}"`);
+console.log(`    "PRODUCT_MONTHLY": "${ids.monthly}",\n    "PRODUCT_YEARLY": "${ids.yearly}",\n    "PRODUCT_LIFETIME": "${ids.lifetime}",
+    "PRODUCT_DAY": "${ids.day}"`);

@@ -100,3 +100,8 @@ Coupons live in Dodo Payments, not in this code. The checkout page Dodo hosts ha
 - It does not exist in live mode. Create it there only on purpose (Dodo dashboard, Sales, Discounts), ideally with a usage limit and an expiry.
 - Even at ₹0, Dodo asks for a card unless the product's **Card-optional at $0 price** setting is on (`zero_amount_payment_method_optional`). In test mode use the test card `4242 4242 4242 4242`.
 - To stop testers: delete or edit the discount in the Dodo dashboard. Subscriptions already created keep their discount.
+
+
+## Day Pass
+
+One payment (₹79 including GST, Dodo product `PRODUCT_DAY`), Pro for **24 hours from the payment time**, no renewal. Granted only by Dodo's signed `payment.succeeded` webhook (`grantPass`), and taken away by a refund or a lost dispute (`revokePass`). Limits while it runs are the Monthly limits. It only shows for, and can only be bought by, a Free account (a subscriber or Lifetime owner gets `409 already_pro`; so does someone whose pass is still running). A subscription, Lifetime or a complimentary plan always wins over a pass. The same payment delivered twice never adds time. Tests: `server/test/e2e-local.mjs` (Day Pass block), `server/test/admin.test.js` (day pass), `tests/run.html` (DAY-1, DAY-2).

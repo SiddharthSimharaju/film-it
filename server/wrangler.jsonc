@@ -29,6 +29,7 @@
     // Dodo product ids for the CURRENT mode (test and live products have different ids).
     "PRODUCT_MONTHLY": "pdt_0Nt5SffV9ymBwxR0nI8Hm",
     "PRODUCT_YEARLY": "pdt_0Nt5SfgkESSfqtYnNd7gn",
-    "PRODUCT_LIFETIME": "pdt_0Nt5Sfj0jwOUDkXr15j0S"
+    "PRODUCT_LIFETIME": "pdt_0Nt5Sfj0jwOUDkXr15j0S",
+    "PRODUCT_DAY": "pdt_0NtCRcjUoIbFgw6btEnId"
   }
 }

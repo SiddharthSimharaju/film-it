@@ -1,7 +1,7 @@
 // One Durable Object per signed-in user. It is the ONLY writer of that user's plan and download count, so concurrent webhooks and
 // concurrent download requests are serialised (KV alone cannot do atomic updates).
 import { DurableObject } from 'cloudflare:workers';
-import { FREE_DAILY_DOWNLOADS, PLANS } from './plans.js';
+import { DAY_PASS_MS, FREE_DAILY_DOWNLOADS, PLANS } from './plans.js';
 import { effective, istDay, newRecord } from './entitlement.js';
 
 const MAX_PAYMENTS = 50;
@@ -36,6 +36,14 @@ export class Account extends DurableObject {
 
   /** The owner gives (or, with plan null, takes back) a complimentary plan until a date. It never touches billing. */
   async setComp(plan, until, now = Date.now()) { const rec = await this.#load(); rec.comp = plan ? { plan, until, at: now } : null; await this.#save(rec); }
+  /** A Day Pass was paid: Pro for 24 hours from the payment (or from the end of an active pass, if one is still running). The same payment never extends it twice. */
+  async grantPass(info) {
+    const rec = await this.#load(); if (rec.pass && rec.pass.paymentId === info.paymentId) return;
+    const base = rec.pass && rec.pass.until > info.at ? rec.pass.until : info.at;
+    rec.pass = { paymentId: info.paymentId, at: info.at, until: base + DAY_PASS_MS }; await this.#save(rec);
+  }
+  /** A refunded or charged-back payment takes its pass away. */
+  async revokePass(paymentId) { const rec = await this.#load(); if (rec.pass && rec.pass.paymentId === paymentId) { rec.pass = null; await this.#save(rec); } }
   async setSub(sub) { const rec = await this.#load(); rec.sub = sub; await this.#save(rec); }
   async grantLifetime(info) { const rec = await this.#load(); rec.lifetime = { paymentId: info.paymentId, at: info.at }; await this.#save(rec); }
   async revokeLifetime(paymentId) {

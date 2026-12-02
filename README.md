@@ -39,6 +39,8 @@ Payments are handled by [Dodo Payments](https://dodopayments.com) (hosted checko
 | Export size and formats | Original size, JPEG and PNG | Original size, all formats | Same | Same |
 | "Download all" ZIP | not included | up to 25 photos | up to 25 | up to 25 |
 
+**Day Pass (₹79, incl. GST):** one payment, all Pro features for 24 hours from the payment, no renewal. Shown as a rectangle under the plan cards to people on Free. Everything in the Monthly column applies for those 24 hours (all 24 looks, original-size export, all formats, unlimited downloads, ZIP, 60 MB / 60 MP files).
+
 Every rule, where it is enforced and the test that proves it is in [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md). The numbers live in one table (`LIMITS` in `index.html`). Locked looks show a lock on their cartridge, and hitting any limit opens the plan picker (Free) or shows a plain message (paid).
 
 ## Legal
@@ -56,8 +58,8 @@ Identity, plans, billing and the signed-in Free download count are owned by the 
 Tests (all local, no network, no money):
 
 - **Server unit tests (68):** `cd server && npm test`. Webhook signatures, Google token checks, plan rules, webhook handling.
-- **Server end-to-end (63):** with the Worker and `node server/test/mock-dodo.mjs` running, `node server/test/e2e-local.mjs`. The whole purchase, renewal, cancel, refund and delete flow against a mock Dodo.
-- **Browser suite (102):** same two processes plus `python3 -m http.server 8731`, then open <http://localhost:8731/tests/run.html> (`?only=ACC-7,SRV-1` runs just those). After editing any inline script, run `python3 tools/update-csp.py` to refresh the content-security policy.
+- **Server end-to-end (80):** with the Worker and `node server/test/mock-dodo.mjs` running, `node server/test/e2e-local.mjs`. The whole purchase, renewal, cancel, refund and delete flow against a mock Dodo.
+- **Browser suite (104):** same two processes plus `python3 -m http.server 8731`, then open <http://localhost:8731/tests/run.html> (`?only=ACC-7,SRV-1` runs just those). After editing any inline script, run `python3 tools/update-csp.py` to refresh the content-security policy.
 
 ## Accounts (Google sign-in)
 

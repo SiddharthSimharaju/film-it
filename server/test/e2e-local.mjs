@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 
 const API = 'http://localhost:8787', ORIGIN = 'http://localhost:8731';
 const SECRET_B64 = 'bG9jYWxfdGVzdF9zZWNyZXRfMTIzNDU2Nzg5MDEyMzQ1';               // = DODO_WEBHOOK_SECRET in dev.vars.example, minus whsec_
-const PROD = { monthly: 'pdt_0NsmAclo8rlbC3hkeYMhj', yearly: 'pdt_0NsmAcmhJy3KawECCqtXj', lifetime: 'pdt_0NsmAcoihd3lDphUHZFfX' };
+const PROD = { monthly: 'pdt_0NsmAclo8rlbC3hkeYMhj', yearly: 'pdt_0NsmAcmhJy3KawECCqtXj', lifetime: 'pdt_0NsmAcoihd3lDphUHZFfX', day: 'pdt_DAYPASS_TEST' };
 
 // ---------- mock Dodo ----------
 const db = { subs: {}, pays: {}, calls: [], discounts: {} };
@@ -193,6 +193,21 @@ try {
   const lst = (await call('/admin/users', { token: adm0 })).body.users.find(x => x.id === 'comp-friend'); assert.deepEqual([lst.plan, lst.comp, lst.paid], ['yearly', true, 0]);
   const ovc = (await call('/admin/overview?days=7', { token: adm0 })).body; assert.ok(ovc.totals.comped >= 1); ok('the dashboard lists it as complimentary and does not count it as a paying customer');
   r = await call('/admin/grant', { token: adm0, method: 'POST', json: { email: 'friend@example.com', plan: 'free' } }); assert.deepEqual([r.body.plan, r.body.comp], ['free', false]); ok('the owner can take it back');
+  // ---- Day Pass: Pro for 24 hours, one payment, no renewal ----
+  const td = await login('daybuyer', 'daybuyer@example.com'), dayPay = (id, hoursAgo = 0) => ({ payment_id: id, status: 'succeeded', total_amount: 7900, currency: 'INR', created_at: new Date(Date.now() - hoursAgo * 3600000).toISOString(), product_cart: [{ product_id: PROD.day, quantity: 1 }], metadata: { sub: 'daybuyer', plan: 'day' }, customer: { customer_id: 'cus_DAY' } });
+  r = await call('/checkout', { token: td, method: 'POST', json: { plan: 'day', product_id: 'pdt_FREE', amount: 1 } }); assert.equal(r.status, 200);
+  assert.equal(db.lastCheckout.product_cart[0].product_id, PROD.day); assert.deepEqual(db.lastCheckout.metadata, { sub: 'daybuyer', plan: 'day' }); ok('the Day Pass checkout is built on the server from the Day Pass product, the browser cannot change it');
+  assert.equal((await call('/me', { token: td })).body.account.plan, 'free');
+  db.pays.pay_D1 = dayPay('pay_D1'); await webhook('payment.succeeded', { payment_id: 'pay_D1' });
+  a = (await call('/me', { token: td })).body.account; assert.deepEqual([a.plan, a.hasSubscription, a.canceled, a.invoices[0].plan, a.invoices[0].amount], ['day', false, false, 'day', 79]); assert.ok(Math.abs(a.renewsAt - (Date.now() + 86400000)) < 120000); ok('a signed payment.succeeded for the Day Pass gives Pro for 24 hours, with no subscription and one ₹79 invoice');
+  assert.equal((await call('/usage/download', { token: td, method: 'POST', json: { n: 60 } })).body.unlimited, true); ok('a Day Pass has no daily download limit');
+  const until1 = a.renewsAt; await webhook('payment.succeeded', { payment_id: 'pay_D1' }, { id: 'msg_dayagain' }); assert.equal((await call('/me', { token: td })).body.account.renewsAt, until1); ok('the same payment delivered again does not add more time');
+  r = await call('/checkout', { token: td, method: 'POST', json: { plan: 'day' } }); assert.equal(r.status, 409); assert.equal(r.body.error, 'already_pro'); ok('someone whose pass is still running cannot buy another one');
+  assert.equal((await call('/checkout', { token: t, method: 'POST', json: { plan: 'day' } })).status, 409); ok('a subscriber is not sold a Day Pass');
+  await webhook('refund.succeeded', { payment_id: 'pay_D1' }); a = (await call('/me', { token: td })).body.account; assert.deepEqual([a.plan, a.invoices[0].status], ['free', 'refunded']); ok('a refund takes the pass away');
+  db.pays.pay_D2 = dayPay('pay_D2', 30); await webhook('payment.succeeded', { payment_id: 'pay_D2' }); assert.equal((await call('/me', { token: td })).body.account.plan, 'free'); ok('a pass bought more than 24 hours ago is already over: back to Free');
+  db.pays.pay_D3 = dayPay('pay_D3', 1); await webhook('payment.succeeded', { payment_id: 'pay_D3' }); a = (await call('/me', { token: td })).body.account; assert.equal(a.plan, 'day'); assert.ok(Math.abs(a.renewsAt - (Date.now() + 23 * 3600000)) < 120000); ok('the 24 hours run from the payment time, not from when the webhook arrived');
+  r = await call('/checkout', { token: await login('nodaypass', 'nodaypass@example.com'), method: 'POST', json: { plan: 'day', coupon: 'FREEMONTH' } }); assert.equal(r.status, 400); ok('the Monthly-only coupon is refused on a Day Pass');
   // ---- coupons: the code goes to Dodo, and Dodo's answer decides ----
   const tc = await login('coupon-tester', 'tester@example.com');
   r = await call('/checkout', { token: tc, method: 'POST', json: { plan: 'monthly', coupon: 'freemonth' } }); assert.equal(r.status, 200);
@@ -216,7 +231,7 @@ try {
   const ov = (await call('/admin/overview?days=7', { token: adm })).body;
   assert.equal(ov.series.length, 7); assert.equal(ov.totals.users, people.length); assert.equal(ov.ga.connected, false); assert.equal(ov.mode, 'test_mode');
   assert.equal(ov.dodo.connected, true); assert.equal(ov.dodo.error, undefined); assert.ok(ov.dodo.counts.payments >= 1 && ov.dodo.counts.subscriptions >= 1); assert.deepEqual(ov.sources.map(x => [x.id, x.status]), [['accounts', 'ok'], ['dodo', 'ok'], ['ga', 'off']]); assert.ok(ov.funnels.some(f => f.id === 'journey')); ok('the overview reads payments and subscriptions from Dodo on every call, reports each source, and builds funnels');
-  assert.equal(ov.plans.free + ov.plans.monthly + ov.plans.yearly + ov.plans.lifetime, people.length); assert.equal(ov.series[6].signups, ov.totals.newToday); ok('the overview adds up (users, plans, daily sign-ups) and says Google Analytics is not connected yet');
+  assert.equal(ov.plans.free + ov.plans.monthly + ov.plans.yearly + ov.plans.lifetime + ov.plans.day, people.length); assert.equal(ov.series[6].signups, ov.totals.newToday); ok('the overview adds up (users, plans, daily sign-ups) and says Google Analytics is not connected yet');
   const lv = (await call('/admin/overview?days=7&mode=live_mode', { token: adm })).body;
   assert.equal(lv.mode, 'live_mode'); assert.equal(lv.siteMode, 'test_mode'); assert.equal(lv.totals.users, 0); assert.equal(lv.dodo.connected, false); assert.match(lv.sources.find(x => x.id === 'dodo').note, /live/i);
   assert.equal((await call('/admin/users?mode=live_mode', { token: adm })).body.users.length, 0); assert.equal((await call('/admin/overview?days=7&mode=bogus', { token: adm })).body.mode, 'test_mode'); ok('the Test / Live switch shows live data separately: empty (and Dodo not connected) until the site goes live; a bad mode falls back to the site mode');

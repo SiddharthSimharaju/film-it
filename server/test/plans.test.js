@@ -50,7 +50,7 @@ function world({ subs = {}, payments = {} } = {}) {
   const acct = sub => { if (!store.has(sub)) store.set(sub, newRecord()); const r = store.get(sub);
     return {
       raw: async () => r, setCustomer: async c => { r.customerId = c; }, setSub: async s => { r.sub = s; },
-      grantLifetime: async i => { r.lifetime = i; }, revokeLifetime: async id => { if (!id || (r.lifetime && r.lifetime.paymentId === id)) r.lifetime = null; },
+      grantLifetime: async i => { r.lifetime = i; }, revokeLifetime: async id => { if (!id || (r.lifetime && r.lifetime.paymentId === id)) r.lifetime = null; }, revokePass: async () => {}, grantPass: async () => {},
       recordPayment: async p => { r.payments = [p, ...r.payments.filter(x => x.id !== p.id)]; }, setPaymentStatus: async (id, st) => { const p = r.payments.find(x => x.id === id); if (p) p.status = st; return !!p; },
     }; };
   const deps = { env: ENV, kv: { get: async k => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } }, accountFor: acct,

@@ -7,6 +7,7 @@ export const RENEWAL_GRACE_MS = 3 * DAY;   // a renewal that is a little late (w
 export const newRecord = () => ({
   profile: null, joined: null, customerId: null,
   lifetime: null,          // { paymentId, at } while a Lifetime purchase is valid
+  pass: null,              // { paymentId, at, until }: a Day Pass, Pro until `until` (24 hours after payment). One payment, never renews.
   comp: null,              // { plan, until, at }: a complimentary plan the owner granted (testers, friends). Outside billing: nothing is charged and nothing renews.
   sub: null,               // { id, plan, status, nextBillingDate (ms), cancelAtPeriodEnd, endsAt (ms) }
   payments: [],            // newest first, max 50: { id, plan, amount, currency, at, status, subId }
@@ -14,8 +15,13 @@ export const newRecord = () => ({
   ga: null,                // { cid, at }: this visitor's Google Analytics client id, kept ONLY while they have accepted analytics (see analytics.js)
 });
 
-/** @returns {{plan:'free'|'monthly'|'yearly'|'lifetime', renewsAt:number|null, canceled:boolean, status:string}} */
+/** @returns {{plan:'free'|'day'|'monthly'|'yearly'|'lifetime', renewsAt:number|null, canceled:boolean, status:string}} */
 export function effective(rec, now = Date.now()) {
+  const e = effectiveCore(rec, now), p = rec.pass;
+  if (e.plan !== 'free' || !p || !Number.isFinite(p.until) || now >= p.until) return e;          // a subscription, Lifetime or a complimentary plan always wins over a Day Pass
+  return { plan: 'day', renewsAt: p.until, canceled: false, status: 'pass' };
+}
+function effectiveCore(rec, now) {
   if (rec.lifetime) return { plan: 'lifetime', renewsAt: null, canceled: false, status: 'lifetime' };
   const c = rec.comp;
   if (c && (c.plan === 'monthly' || c.plan === 'yearly') && Number.isFinite(c.until) && now < c.until) return { plan: c.plan, renewsAt: c.until, canceled: false, status: 'comp' };

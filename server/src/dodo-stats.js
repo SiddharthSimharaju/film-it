@@ -12,7 +12,7 @@ const FAILED = new Set(['failed', 'cancelled', 'requires_payment_method']);
 /** @param {{payments:object[], subs:object[], refunds:object[], disputes:object[]}} d  raw list items from Dodo */
 export function summarizeDodo(d, env, now = Date.now(), days = 30) {
   const since = now - days * DAY, start = istDay(now - (days - 1) * DAY);
-  const byName = n => (/lifetime/i.test(n || '') ? 'lifetime' : /year|annual/i.test(n || '') ? 'yearly' : /month/i.test(n || '') ? 'monthly' : null);
+  const byName = n => (/day pass/i.test(n || '') ? 'day' : /lifetime/i.test(n || '') ? 'lifetime' : /year|annual/i.test(n || '') ? 'yearly' : /month/i.test(n || '') ? 'monthly' : null);
   const planOf = o => planForProduct(env, o.product_id) || byName(o.product_name) || (o.metadata && o.metadata.plan) || 'other';
   const byDay = new Map(), kinds = { new: 0, renewal: 0, plan_change: 0, other: 0 }, byPlan = {};
   let revAll = 0, rev = 0, ok = 0, failed = 0, refundedAmt = 0, payers = new Set(), payersPeriod = new Set(), orders = 0;

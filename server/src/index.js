@@ -2,7 +2,7 @@
 // Browser -> this Worker (Authorization: Bearer <session>) -> Dodo Payments. Dodo -> /webhooks/dodo is the ONLY thing that grants a plan.
 import * as dodo from './dodo.js';
 import { googleKeys, verifyGoogleToken } from './google.js';
-import { COUPONS, COUPON_RE, PLANS, productIds } from './plans.js';
+import { COUPONS, COUPON_RE, DAY_PASS_PAISE, PLANS, productIds } from './plans.js';
 import { subFromDodo } from './entitlement.js';
 import { processEvent } from './webhook.js';
 import { CID_RE, sendGa } from './analytics.js';
@@ -133,6 +133,7 @@ const routes = {
     const productId = productIds(env)[plan]; if (!productId) return fail(500, 'not_configured', 'This plan is not available right now.');
     const acct = accountFor(env)(a.sub), v = await acct.view();
     if (v.plan === 'lifetime') return fail(409, 'already_lifetime', 'You already have Lifetime access.');
+    if (plan === 'day' && v.plan !== 'free') return fail(409, 'already_pro', v.plan === 'day' ? 'Your Day Pass is still running.' : 'You already have Pro.');
     if (PLANS[plan].recurring && v.hasSubscription) return fail(409, 'already_subscribed', 'You already have a subscription. Cancel it first, then choose a new plan.');
     try {
       const s = await dodo.createCheckout(env, {
@@ -304,6 +305,15 @@ async function adminRoute(req, env, url) {
   if (key === 'GET /admin/users') {
     const mode = pickMode(url, env), users = (await listUsers(env, mode)).map(u => userRow(u.id, u)).sort((a, b) => (b.joined || 0) - (a.joined || 0));
     return json({ mode, users });
+  }
+  // Makes sure the Day Pass product exists in Dodo for the mode the site runs in, and returns its id (to put in wrangler.jsonc as PRODUCT_DAY). Safe to call again.
+  if (key === 'POST /admin/products') {
+    try {
+      const list = await dodo.listAll(env, '/products', {}, 5), found = list.items.find(p => p.metadata && p.metadata.plan === 'day');
+      if (found) return json({ mode: env.DODO_ENV || 'test_mode', day: { status: 'exists', productId: found.product_id, price: found.price && found.price.price } });
+      const made = await dodo.createProduct(env, { name: 'Filmroom Day Pass', description: 'All 24 film looks, original-size export, all formats and unlimited downloads for 24 hours. One payment, no renewal.', tax_category: 'digital_products', price: { type: 'one_time_price', currency: 'INR', price: DAY_PASS_PAISE, tax_inclusive: true }, metadata: { plan: 'day' } });
+      return json({ mode: env.DODO_ENV || 'test_mode', day: { status: 'created', productId: made.product_id, price: DAY_PASS_PAISE } });
+    } catch (e) { return fail(502, 'payment_provider', 'Dodo said ' + String(e.status || e.message)); }
   }
   // Gives (or, with plan "free", takes back) a complimentary plan to an account, found by its email: for testers and friends. It ends on its own after `days` and never touches billing.
   if (key === 'POST /admin/grant') {

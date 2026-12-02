@@ -65,7 +65,7 @@ const PROD = { PRODUCT_MONTHLY: 'pdt_m', PRODUCT_YEARLY: 'pdt_y', PRODUCT_LIFETI
 function world({ subs = {}, payments = {}, linked = true, ga } = {}) {
   const store = new Map(), kv = new Map(), sent = [];
   const acct = s => { if (!store.has(s)) store.set(s, { ...newRecord(), ga: linked ? { cid: CID, at: 1 } : null }); const r = store.get(s);
-    return { raw: async () => r, setCustomer: async c => { r.customerId = c; }, setSub: async x => { r.sub = x; }, grantLifetime: async i => { r.lifetime = i; }, revokeLifetime: async () => { r.lifetime = null; },
+    return { raw: async () => r, setCustomer: async c => { r.customerId = c; }, setSub: async x => { r.sub = x; }, grantLifetime: async i => { r.lifetime = i; }, revokeLifetime: async () => { r.lifetime = null; }, revokePass: async () => {},
       recordPayment: async p => { r.payments = [p, ...r.payments.filter(x => x.id !== p.id)]; }, setPaymentStatus: async (id, st) => { const p = r.payments.find(x => x.id === id); if (p) p.status = st; return !!p; } }; };
   const deps = { env: PROD, kv: { get: async k => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } }, accountFor: acct, ga: ga || (async (env, cid, events) => { sent.push({ cid, names: names(events), events }); return true; }),
     api: { getSubscription: async (e, id) => subs[id], getPayment: async (e, id) => payments[id], setCancelAtPeriodEnd: async () => {} } };

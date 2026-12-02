@@ -240,6 +240,15 @@ const hash = async (algo, buf) => btoa(String.fromCharCode(...new Uint8Array(awa
     win.api = prev; win.navigateTo = () => {};
     return { pass: hiddenAtFirst && opened && refused && calls.length === 1 && JSON.stringify(calls[0]) === '{"plan":"monthly","coupon":"freemonth"}' && /checkout\.dodopayments\.com/.test(went), detail: `field hidden until asked ${hiddenAtFirst}, opens ${opened}; malformed code refused locally ${refused}; sent ${JSON.stringify(calls)}` };
   });
+  await check('DAY-1', 'Day Pass: a rectangle under the four plan cards offers a one-day plan (price, what it gives, "no renewal"); choosing it opens the order screen for the Day Pass without a coupon field, and Pay asks the server for exactly that plan', async () => {
+    let went = null, asked = null; win.navigateTo = u => { went = u; }; const prev = win.api; win.api = (path, o) => { if (path === '/checkout') asked = o && o.json; return prev(path, o); };
+    win.openPlans(); await until(() => $$('.daypass'), 2000);
+    const dp = $$('.daypass'), grid = $$('.plans'), below = dp && grid && (dp.compareDocumentPosition(grid) & 2) !== 0, txt = dp.textContent;
+    const shown = /Day Pass/.test(txt) && /79/.test(txt) && /24 hours/.test(txt) && /no renewal/i.test(txt);
+    $$('[data-plan=day]').click(); await until(() => $$('#pay'), 2000); const order = $$('.sum').textContent, noCoupon = !$$('#coupon');
+    $$('#pay').click(); await until(() => went, 5000); win.api = prev; win.navigateTo = () => {};
+    return { pass: !!below && shown && /Day Pass/.test(order) && /79/.test(order) && noCoupon && JSON.stringify(asked) === '{"plan":"day"}' && /checkout\.dodopayments\.com/.test(went), detail: `below the cards ${below}; card text ok ${shown}; order screen "${order.replace(/\s+/g, ' ')}"; no coupon field ${noCoupon}; asked ${JSON.stringify(asked)}` };
+  });
   await boot(); await signIn(); await buy('monthly');
   await check('PAY-2', 'A Monthly subscriber can switch to Yearly: the price comes from Dodo, and the plan changes once Dodo confirms', async () => {
     win.openPlans(); await until(() => $$('[data-switch=yearly]'), 2000); const noBuy = !$$('[data-plan=yearly]'); $$('[data-switch=yearly]').click();
@@ -250,6 +259,9 @@ const hash = async (algo, buf) => btoa(String.fromCharCode(...new Uint8Array(awa
     return { pass: noBuy && priced && !!waiting && !!done, detail: `no second purchase offered: ${noBuy}; price shown: ${priced}; waiting screen: ${!!waiting}; success: ${!!done}` };
   });
   await boot(); await signIn(); await buy('yearly');
+  await check('DAY-2', 'Day Pass: someone who already has a subscription is not offered one (the plans screen has no Day Pass rectangle)', async () => {
+    win.openPlans(); await sleep(500); const none = !$$('.daypass'); closeAll(); return { pass: none, detail: `no Day Pass rectangle for a subscriber: ${none}` };
+  });
   await check('PAY-4', 'A Yearly subscriber can schedule a switch to Monthly (nothing charged now), see it pending, and undo it', async () => {
     win.openPlans(); await until(() => $$('[data-switch=monthly]'), 2000); $$('[data-switch=monthly]').click(); await until(() => $$('#pay'), 4000);
     const free = /Nothing to pay today/.test($$('.sheet').textContent); $$('#pay').click();

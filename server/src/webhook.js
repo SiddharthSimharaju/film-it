@@ -67,6 +67,7 @@ async function onPaymentSucceeded(deps, data) {
   await acct.recordPayment(record);
   await emit(deps, { ga: linked }, events);                      // purchase + started / renewed / plan changed (once per payment)
   if (subObj) await syncSubscription(deps, subObj);
+  if (plan === 'day') await acct.grantPass({ paymentId: pay.payment_id, at: ms(pay.created_at) });          // Pro for 24 hours from the payment, nothing renews
   if (plan === 'lifetime') {
     await acct.grantLifetime({ paymentId: pay.payment_id, at: ms(pay.created_at) });
     const cur = await acct.raw();                         // a Lifetime buyer should not keep paying for a subscription
@@ -85,7 +86,7 @@ async function onPaymentReversed(deps, data, kind) {       // refund.succeeded /
   const events = was && was.status === 'succeeded' && (kind === 'refunded' || kind === 'chargeback') ? reversalEvents({ ...was }, kind) : [], linked = prev.ga;   // once, not on every replay
   await acct.setPaymentStatus(id, kind);
   await emit(deps, { ga: linked }, events);
-  await acct.revokeLifetime(id);
+  await acct.revokeLifetime(id); await acct.revokePass(id);
   return { sub, payment: id, kind };
 }
 

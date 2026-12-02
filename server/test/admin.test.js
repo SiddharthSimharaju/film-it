@@ -24,7 +24,7 @@ test('admin: summarize counts users, plans, new and returning people, conversion
   const users = [u('a', 0), u('b', 1, { p: 'monthly', v: 149 }), u('c', 3, { p: 'yearly', v: 1499 }), u('d', 10, { p: 'lifetime', v: 3499 }), u('e', 40, { l: now - 2 * DAY }), u('f', 9)];
   const s = summarize(users, now, 30), t = s.totals;
   assert.deepEqual([t.users, t.paying, t.conversionPct], [6, 3, 50]);
-  assert.deepEqual(s.plans, { free: 3, monthly: 1, yearly: 1, lifetime: 1 });
+  assert.deepEqual(s.plans, { free: 3, monthly: 1, yearly: 1, lifetime: 1, day: 0 });
   assert.equal(t.mrr, 149 + Math.round(1499 / 12)); assert.equal(t.revenue, 149 + 1499 + 3499);
   assert.deepEqual([t.newToday, t.new7, t.new30], [1, 3, 5]); assert.equal(t.active7, 4); assert.equal(t.active30, 6);
   assert.equal(t.weekOverWeekPct, 50, '3 joined this week vs 2 the week before');
@@ -178,4 +178,22 @@ test('comp: complimentary accounts show in the plan split but are not paying cus
   const s = summarize([u('a', 1, { p: 'yearly', c: 1 }), u('b', 1, { p: 'yearly', v: 1499 }), u('c', 1)], now, 30);
   assert.deepEqual([s.plans.yearly, s.totals.paying, s.totals.comped, s.totals.mrr, s.totals.revenue], [2, 1, 1, Math.round(1499 / 12), 1499]);
   assert.equal(s.recent.find(r => r.id === 'a').comp, true);
+});
+
+test('day pass: Pro for 24 hours from the payment, then Free; a subscription, Lifetime or a complimentary plan always wins; it never renews', () => {
+  const rec = { ...newRecord(), pass: { paymentId: 'pay_1', at: now, until: now + DAY } };
+  assert.deepEqual(effective(rec, now + 1000), { plan: 'day', renewsAt: now + DAY, canceled: false, status: 'pass' });
+  assert.equal(effective(rec, now + DAY).plan, 'free'); assert.equal(effective(rec, now + 2 * DAY).plan, 'free');
+  assert.equal(effective({ ...rec, lifetime: { paymentId: 'p', at: now } }, now + 1000).plan, 'lifetime');
+  assert.equal(effective({ ...rec, sub: { id: 's', plan: 'yearly', status: 'active', nextBillingDate: now + 9 * DAY, cancelAtPeriodEnd: false } }, now + 1000).plan, 'yearly');
+  assert.equal(effective({ ...rec, comp: { plan: 'monthly', until: now + 5 * DAY } }, now + 1000).plan, 'monthly');
+  assert.equal(effective({ ...rec, pass: { paymentId: 'x', at: now, until: 'soon' } }, now + 1000).plan, 'free');
+});
+test('day pass: the dashboard counts a running pass in the plan split but not as a paying subscriber; an expired one is Free', () => {
+  const s = summarize([u('a', 1, { p: 'day', x: now + 3600000, v: 79 }), u('b', 1, { p: 'day', x: now - 3600000, v: 79 }), u('c', 1, { p: 'monthly', v: 149 })], now, 30);
+  assert.deepEqual([s.plans.day, s.plans.free, s.plans.monthly, s.totals.paying, s.totals.revenue, s.totals.mrr], [1, 1, 1, 1, 307, 149]);
+});
+test('day pass: the product is found by its Dodo product id, and by its name when ids belong to the other mode', () => {
+  const env = { ...ENV, PRODUCT_DAY: 'pdt_d' };
+  const d = summarizeDodo({ payments: [pay('p1', 0, 79, { metadata: { plan: 'day' } })], subs: [], refunds: [], disputes: [] }, env, now, 7); assert.equal(d.byPlan.day, 79);
 });
