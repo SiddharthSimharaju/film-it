@@ -114,6 +114,7 @@
     tiles += tile('Monthly recurring', inr(dd ? dd.mrr : t.mrr), live ? 'Monthly + Yearly plans' : 'test subscriptions');
     tiles += tile(dd ? 'Revenue (period)' : 'Total paid', inr(dd ? dd.revenue : t.revenue), live ? 'incl. GST' : 'test payments');
     tiles += tile('New this week', num(t.new7), wow == null ? 'first week of data' : (wow >= 0 ? '▲ ' : '▼ ') + Math.abs(wow) + '% vs last week', wow == null ? '' : wow >= 0 ? 'up' : 'down');
+    if (ga && ga.aiReferrals) { var ai = ga.aiReferrals.reduce(function (n, r) { return n + r.sessions; }, 0); tiles += tile('From AI assistants', num(ai), ga.aiReferrals.length ? ga.aiReferrals.length + ' source' + (ga.aiReferrals.length === 1 ? '' : 's') + ' · ' + pctTxt(ai, gt.sessions) + ' of visits' : 'none yet'); }
     if (gt) tiles += tile('Daily / monthly users', pctTxt(gt.dau, gt.mau), num(gt.dau) + ' today · ' + num(gt.mau) + ' monthly');
     var p = d.plans, total = p.free + p.monthly + p.yearly + p.lifetime;
     reg.c1 = function (w) { return chart(d.series, [{ key: 'signups', color: '#4fd1a5', label: 'Sign-ups' }], { w: w, bars: true }); };
@@ -200,6 +201,7 @@
     var cards = card('Visitors per day', holder('a1')) +
       card('Active people', bars([{ label: 'Today', value: gt.dau }, { label: 'Last 7 days', value: gt.wau }, { label: 'Last 28 days', value: gt.mau }]) + '<p class="sub">Daily ÷ monthly: ' + pctTxt(gt.dau, gt.mau) + '. Engagement ' + gt.engagementPct + '%, average visit ' + dur(gt.avgSessionSec) + '.</p>') +
       card('New and returning', bars((ga.visitorType || []).map(vis)) + '<p class="sub">Returning visitors are the closest thing to retention.</p>') +
+      card('From AI assistants', bars((ga.aiReferrals || []).map(vis)) + '<p class="sub">Visits whose source is ChatGPT, Perplexity, Claude, Gemini, Copilot and similar. It shows whether AI answers are sending people, which is the result of answer-engine work.</p>') +
       card('Channels', bars((ga.channels || []).map(vis))) + card('Sources', bars((ga.sources || []).map(vis))) + card('Countries', bars((ga.countries || []).map(vis))) + card('Devices', bars((ga.devices || []).map(vis)));
     return head('Acquisition', 'who comes and from where') + '<div class="grid">' + cards + '</div>';
   }

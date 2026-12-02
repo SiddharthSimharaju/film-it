@@ -31,6 +31,8 @@ export async function accessToken(sa, { fetchImpl = fetch, now = Date.now() } = 
 const rowsOf = rep => (rep.rows || []).map(r => [...(r.dimensionValues || []).map(d => d.value), ...(r.metricValues || []).map(m => Number(m.value))]);   // [dimension values..., metric values...]
 const isoDay = s => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}`;
 
+/** Sessions whose source is an AI assistant or AI search product (ChatGPT adds utm_source=chatgpt.com to the links it shows). */
+export const AI_SOURCE_RE = 'chatgpt|openai|perplexity|claude\\.ai|anthropic|gemini|bard|copilot|you\\.com|phind|deepseek|grok|meta\\.ai|poe\\.com|kagi|duckassist|mistral|qwen';
 const clean = rows => (rows || []).filter(r => r[0] && r[0] !== '(not set)');
 /** Per film look: times picked, people who picked it, times a photo was saved with it. Sorted most to least used. */
 export function mergeLooks(picked, saved) {
@@ -67,7 +69,7 @@ export async function gaOverview(env, days = 30, { fetchImpl = fetch, now = Date
     const M = n => ({ name: n }), top = (metric, limit) => ({ orderBys: [{ metric: { metricName: metric }, desc: true }], limit });
     const evFilter = values => ({ filter: { fieldName: 'eventName', inListFilter: { values } } });
     const soft = p => p.catch(() => null);                      // a report that fails (for example a custom dimension that is not registered) must not hide the rest
-    const [daily, totals, events, dailyEv, channels, sources, countries, devices, visitorType, looks, formats, reasons, looksSaved, lockedPicks, rejects, controls, photosSum, uploadSessions] = await Promise.all([
+    const [daily, totals, events, dailyEv, channels, sources, countries, devices, visitorType, looks, formats, reasons, looksSaved, lockedPicks, rejects, controls, photosSum, uploadSessions, aiRef] = await Promise.all([
       run({ dimensions: [M('date')], metrics: ['activeUsers', 'newUsers', 'sessions', 'screenPageViews'].map(M), orderBys: [{ dimension: { dimensionName: 'date' } }] }),
       run({ metrics: ['activeUsers', 'newUsers', 'sessions', 'screenPageViews', 'engagementRate', 'averageSessionDuration', 'active1DayUsers', 'active7DayUsers', 'active28DayUsers'].map(M) }),
       run({ dimensions: [M('eventName')], metrics: [M('activeUsers'), M('eventCount')], dimensionFilter: evFilter(EVENTS), limit: 100 }),
@@ -86,6 +88,7 @@ export async function gaOverview(env, days = 30, { fetchImpl = fetch, now = Date
       soft(run({ dimensions: [M('customEvent:control')], metrics: [M('eventCount'), M('activeUsers')], dimensionFilter: evFilter(['adjustment_used']), ...top('eventCount', 10) })),
       soft(run({ metrics: [M('customEvent:photos')], dimensionFilter: evFilter(['photo_added']) })),           // needs the Photos custom metric (ga-setup.py); without it the dashboard counts upload actions instead
       soft(run({ metrics: [M('sessions'), M('activeUsers')], dimensionFilter: evFilter(['photo_added']) })),
+      soft(run({ dimensions: [M('sessionSource')], metrics: ['sessions', 'activeUsers'].map(M), dimensionFilter: { filter: { fieldName: 'sessionSource', stringFilter: { matchType: 'PARTIAL_REGEXP', value: AI_SOURCE_RE, caseSensitive: false } } }, ...top('sessions', 15) })),
     ]);
     const byDay = new Map(rowsOf(daily).map(r => [isoDay(r[0]), { visitors: r[1], newVisitors: r[2], sessions: r[3], views: r[4] }]));
     const evDay = new Map(); for (const r of rowsOf(dailyEv)) { const k = isoDay(r[0]); (evDay.get(k) || evDay.set(k, {}).get(k))[r[1]] = r[2]; }
@@ -108,6 +111,7 @@ export async function gaOverview(env, days = 30, { fetchImpl = fetch, now = Date
       visitorType: (rows(visitorType) || []).map(r => ({ name: r[0], visitors: r[1], sessions: r[2] })),
       looks: mergeLooks(rows(looks), rows(looksSaved)),
       formats: clean(rows(formats)).map(r => ({ name: r[0], downloads: r[1] })),
+      aiReferrals: (rows(aiRef) || []).map(r => ({ name: r[0], sessions: r[1], visitors: r[2] })),
       usage: usageOf(ev, rows(photosSum), rows(uploadSessions), rows(lockedPicks), rows(rejects), rows(controls)),
       paywallReasons: (rows(reasons) || []).filter(r => r[0] && r[0] !== '(not set)').map(r => ({ name: r[0], shown: r[1], people: r[2] })),
     };

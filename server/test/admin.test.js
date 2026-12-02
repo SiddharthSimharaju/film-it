@@ -64,7 +64,7 @@ function fakeGoogle() {
     const out = { date: rep([[[day], [12, 9, 14, 30]]]), '': rep([[[], [12, 9, 14, 30, 0.61, 42.4, 3, 8, 20]]]),
       eventName: rep([[['page_view'], [12, 40]], [['photo_added'], [6, 9]], [['purchase'], [1, 1]], [['sign_up'], [2, 2]]]),
       'date,eventName': rep([[[day, 'photo_added'], [6]], [[day, 'sign_up'], [2]]]),
-      sessionDefaultChannelGroup: rep([[['Direct'], [10, 8]], [['Organic Social'], [4, 4]]]), sessionSourceMedium: rep([[['(direct) / (none)'], [10, 8]]]),
+      sessionDefaultChannelGroup: rep([[['Direct'], [10, 8]], [['Organic Social'], [4, 4]]]), sessionSource: rep([[['chatgpt.com'], [3, 3]], [['perplexity'], [1, 1]]]), sessionSourceMedium: rep([[['(direct) / (none)'], [10, 8]]]),
       country: rep([[['India'], [11]]]), deviceCategory: rep([[['mobile'], [9]], [['desktop'], [3]]]), newVsReturning: rep([[['new'], [9, 10]], [['returning'], [3, 4]]]),
       'customEvent:look': rep([[['PROV'], [7, 4]], [['(not set)'], [1, 1]]]), 'customEvent:locked': rep([[['true'], [2]], [['false'], [5]]]), 'customEvent:control': rep([[['exposure'], [9, 3]]]), 'customEvent:format': rep([[['jpg'], [5]]]), 'customEvent:reason': rep([[['downloads'], [3, 2]]]) }[d];
     return new Response(JSON.stringify(out));
@@ -92,7 +92,7 @@ test('ga: signs a valid RS256 token for the service account and turns the report
   assert.deepEqual(r.channels[0], { name: 'Direct', sessions: 10, visitors: 8 }); assert.equal(r.countries[0].name, 'India'); assert.equal(r.devices.length, 2); assert.equal(r.sources[0].name, '(direct) / (none)');
   assert.deepEqual(r.visitorType.map(v => v.name), ['new', 'returning']); assert.deepEqual(r.looks, [{ id: 'PROV', picks: 7, people: 4, saved: 7 }], '(not set) is dropped; saved comes from the photo_downloaded report');
   assert.deepEqual([r.usage.photosAdded, r.usage.photosAddedExact, r.usage.uploadSessions, r.usage.photosPerSession, r.usage.photosPerPerson, r.usage.lockedPicks, r.usage.openPicks], [30, true, 5, 6, 5, 2, 5]); assert.deepEqual(r.usage.controls, [{ name: 'exposure', uses: 9, people: 3 }]);
-  assert.deepEqual(r.formats, [{ name: 'jpg', downloads: 5 }]); assert.deepEqual(r.paywallReasons, [{ name: 'downloads', shown: 3, people: 2 }]);
+  assert.deepEqual(r.formats, [{ name: 'jpg', downloads: 5 }]); assert.deepEqual(r.aiReferrals, [{ name: 'chatgpt.com', sessions: 3, visitors: 3 }, { name: 'perplexity', sessions: 1, visitors: 1 }]); assert.deepEqual(r.paywallReasons, [{ name: 'downloads', shown: 3, people: 2 }]);
 });
 
 test('ga: a Google error is reported, not thrown, and the access token is cached between calls', async () => {
@@ -196,4 +196,11 @@ test('day pass: the dashboard counts a running pass in the plan split but not as
 test('day pass: the product is found by its Dodo product id, and by its name when ids belong to the other mode', () => {
   const env = { ...ENV, PRODUCT_DAY: 'pdt_d' };
   const d = summarizeDodo({ payments: [pay('p1', 0, 79, { metadata: { plan: 'day' } })], subs: [], refunds: [], disputes: [] }, env, now, 7); assert.equal(d.byPlan.day, 79);
+});
+
+import { AI_SOURCE_RE } from '../src/ga.js';
+test('ga: the AI-referral filter matches the assistants people use and not ordinary sources', () => {
+  const re = new RegExp(AI_SOURCE_RE, 'i');
+  for (const hit of ['chatgpt.com', 'chat.openai.com', 'perplexity.ai', 'perplexity', 'claude.ai', 'gemini.google.com', 'copilot.microsoft.com', 'you.com', 'phind.com', 'meta.ai']) assert.ok(re.test(hit), hit);
+  for (const miss of ['google', 'bing', 'twitter.com', 't.co', 'instagram', '(direct)', 'duckduckgo.com', 'reddit.com']) assert.ok(!re.test(miss), miss);
 });
