@@ -71,6 +71,8 @@ test('site: the film looks page lists exactly the looks on the shelf, with the r
   assert.deepEqual(onPage.sort(), [...ids].sort(), 'same looks as the app');
   const freeSection = page.slice(page.indexOf('(Free)'), page.indexOf('Soft &amp; warm <small>(Pro)')); for (const f of free) assert.ok(freeSection.includes(`id="${f.toLowerCase()}"`), `${f} is in the free section`);
   const lists = jsonLd(page).find(j => j['@type'] === 'ItemList'); assert.equal(lists.numberOfItems, 24);
+  assert.ok(page.includes('id="about"') && page.includes('Siddharth Simharaju') && page.includes('Bangalore') && page.includes('Claude Code'), 'the page says who made Filmroom');
+  assert.ok(jsonLd(page).some(j => j.author && j.author.name === 'Siddharth Simharaju') && jsonLd(app)[0].author.name === 'Siddharth Simharaju', 'creator in structured data');
   const groups = [...app.matchAll(/name:'([^']*)',\s*ids:\[([^\]]*)\]/g)].filter(m => m[1]); for (const g of groups) assert.ok(page.includes(g[1].replace('&', '&amp;')), 'group on page: ' + g[1]);
 });
 

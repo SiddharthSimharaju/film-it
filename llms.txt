@@ -20,6 +20,7 @@ Filmroom (https://filmroom.in) is made by Siddharth Simharaju in Bangalore, Indi
 - Controls: film strength, grain, exposure, contrast, highlights, shadows, crop with aspect ratios, straighten and auto-straighten. Up to 25 photos open at once; Pro and Day Pass can download a ZIP.
 - Can be installed as an app from the browser (progressive web app).
 - Refunds: ask within 7 days of a payment.
+- Origin: made by one person, Siddharth Simharaju, in Bangalore. First version written on 22 November 2026, designed and built with Claude Code. Early testers shaped it: looks grouped by how they look, and the Day Pass, both came from tester feedback. Story: https://filmroom.in/film-looks/#about
 
 ## Plans
 - Free: ₹0 forever. Original plus 5 film looks (preview all 24), original-quality export as JPEG or PNG, 25 photos open at once, files up to 50 MB and 24 megapixels, 10 downloads a day, crop, straighten and adjustments.

@@ -54,6 +54,19 @@ LOOKS = [
     ('TM4', 'T-Max 400', 'B&W', False, 'Kodak', 'Clean black and white with a little more contrast and grain than T-Max 100.', 'everyday B&W, low light'),
 ]
 
+PERSON = {'@type': 'Person', 'name': 'Siddharth Simharaju', 'url': 'https://github.com/SiddharthSimharaju', 'address': {'@type': 'PostalAddress', 'addressLocality': 'Bangalore', 'addressCountry': 'IN'}}
+
+# Only facts that can be checked (the repository history, the README and what testers asked for). To add the personal story, edit this block and run the script.
+ABOUT_HTML = '''<h2 id="about">Who made Filmroom, and why</h2>
+<p>Filmroom is made by <b>Siddharth Simharaju</b> in Bangalore, India. It is a small independent project, not a company or a team.</p>
+<h3>Why it exists</h3>
+<p>Giving a photo a film look has turned into a job for a full photo editor: find a preset, then drag a long list of sliders until it works. Filmroom started from a simple idea: editing a photo should not need a PhD. Pick the film, set how strong it is, add grain if you want it, and download. Everything else stays out of the way.</p>
+<h3>How it started</h3>
+<p>The first version was written on 22 November 2026 as a browser-based film simulation editor, and it has changed a lot in the weeks since. Siddharth designed it and built it together with <a href="https://claude.com/claude-code">Claude Code</a>, Anthropic's coding assistant. It is a single web page with no build step. The looks are colour lookup tables applied on your device's graphics chip, which is why your photos never need to leave it. The film canister images were modelled in 3D and rendered once.</p>
+<h3>Shaped by the people who use it</h3>
+<p>Early testers have already changed it. The looks are now grouped by how they look because a tester said most people do not know the film names. The one-day Day Pass exists because a tester asked for a way to edit a batch of photos for a day without a subscription.</p>
+<p>You can find Siddharth on <a href="https://github.com/SiddharthSimharaju">GitHub</a>. Feedback is welcome: contact details are in the <a href="/privacy/#contact">Privacy Policy</a>.</p>'''
+
 NAV = [('/film-looks/', 'Film looks'), ('/pricing/', 'Pricing'), ('/faq/', 'FAQ'), ('/guides/film-look-without-lightroom/', 'How to get a film look'), ('/compare/', 'Compare')]
 PAGES = []   # filled below: dict(path, title, description, h1, body, jsonld, priority)
 
@@ -90,7 +103,7 @@ page('/pricing/', 'Filmroom pricing: free, ₹79 Day Pass, ₹149 monthly, ₹1,
 <h2>Refunds and cancelling</h2>
 <p>You can ask for a refund within 7 days of a payment. Monthly and Yearly renew automatically until you cancel, and you keep the plan until the end of the period you paid for. The Day Pass and Lifetime are one-time payments. Read the full <a href="/terms/">Terms of Service</a>.</p>''', [
          {'@context': 'https://schema.org', '@type': 'WebApplication', 'name': 'Filmroom', 'url': SITE + '/', 'applicationCategory': 'MultimediaApplication', 'operatingSystem': 'Any (web browser)',
-          'description': DESC, 'offers': offers}], '0.9')
+          'description': DESC, 'author': PERSON, 'offers': offers}], '0.9')
 
 # ------------------------------------------------------------------ film looks
 order = [('Natural', 'Free'), ('Vivid', 'Free'), ('B&W', 'Free'), ('Soft & warm', 'Pro'), ('Colour', 'Pro'), ('Retro', 'Pro'), ('B&W', 'Pro')]
@@ -110,7 +123,8 @@ page('/film-looks/', 'Filmroom film looks: Portra, Velvia, Tri-X and 21 more, ex
 <h2>Which look should I choose?</h2>
 <ul><li><b>Portraits and skin tones:</b> Portra 400, Portra 160, Pro 400H or Astia 100F.</li><li><b>Landscapes and travel:</b> Velvia 50, Provia 100F or Ektar 100.</li><li><b>Street and night:</b> Tri-X 400, HP5 Plus 400, X-Tra 800 or Kodachrome 64.</li><li><b>Nostalgia:</b> Polaroid 690, FP-100C or FP-100C Neg.</li><li><b>Not sure:</b> start with Portra 400 for people or Provia 100F for everything else, then lower the Filter slider until it feels right.</li></ul>
 <h2>About these looks</h2>
-<p>The looks are colour lookup tables sampled from real film stocks (the <a href="https://rawpedia.rawtherapee.com/Film_Simulation">RawTherapee Film Simulation Collection</a>, CC BY-SA 4.0). They approximate each film's character and are not the manufacturers' own processing. Film and brand names are used only to identify the look. Filmroom is not affiliated with or endorsed by Fujifilm, Kodak, Ilford or Polaroid.</p>''',
+<p>The looks are colour lookup tables sampled from real film stocks (the <a href="https://rawpedia.rawtherapee.com/Film_Simulation">RawTherapee Film Simulation Collection</a>, CC BY-SA 4.0). They approximate each film's character and are not the manufacturers' own processing. Film and brand names are used only to identify the look. Filmroom is not affiliated with or endorsed by Fujifilm, Kodak, Ilford or Polaroid.</p>
+''' + ABOUT_HTML,
      [{'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Filmroom film looks', 'numberOfItems': len(LOOKS), 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': l[1], 'description': l[5], 'url': f'{SITE}/film-looks/#{l[0].lower()}'} for i, l in enumerate(LOOKS)]}], '0.9')
 
 # ------------------------------------------------------------------ faq
@@ -192,7 +206,7 @@ def render(p):
     url = SITE + p['path']; depth = p['path'].count('/') - 1
     rel = '../' * depth
     ld = ''.join(f'<script type="application/ld+json">{json.dumps(j, ensure_ascii=False, separators=(",", ":"))}</script>\n' for j in p['jsonld'])
-    org = {'@context': 'https://schema.org', '@type': 'WebPage', 'name': p['title'], 'url': url, 'description': p['description'], 'isPartOf': {'@type': 'WebSite', 'name': 'Filmroom', 'url': SITE + '/'}, 'dateModified': '2026-12-02'}
+    org = {'@context': 'https://schema.org', '@type': 'WebPage', 'name': p['title'], 'url': url, 'description': p['description'], 'isPartOf': {'@type': 'WebSite', 'name': 'Filmroom', 'url': SITE + '/'}, 'author': PERSON, 'dateModified': '2026-12-02'}
     ld += f'<script type="application/ld+json">{json.dumps(org, ensure_ascii=False, separators=(",", ":"))}</script>\n'
     nav = ''.join(f'<a href="{href}">{e(label)}</a>' for href, label in NAV)
     return f'''<!doctype html>
@@ -260,6 +274,7 @@ Filmroom (https://filmroom.in) is made by Siddharth Simharaju in Bangalore, Indi
 - Controls: film strength, grain, exposure, contrast, highlights, shadows, crop with aspect ratios, straighten and auto-straighten. Up to 25 photos open at once; Pro and Day Pass can download a ZIP.
 - Can be installed as an app from the browser (progressive web app).
 - Refunds: ask within 7 days of a payment.
+- Origin: made by one person, Siddharth Simharaju, in Bangalore. First version written on 22 November 2026, designed and built with Claude Code. Early testers shaped it: looks grouped by how they look, and the Day Pass, both came from tester feedback. Story: https://filmroom.in/film-looks/#about
 
 ## Plans
 {plan_lines}
