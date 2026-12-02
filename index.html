@@ -61,7 +61,7 @@
 
   /* header */
   .top { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; padding:0 32px; }
-  .logo { display:inline-flex; align-items:center; gap:10px; font-size:22px; justify-self:start; line-height:1; }
+  .logo { display:inline-flex; align-items:center; gap:10px; font-size:22px; justify-self:start; line-height:1; margin:0; }     /* it is an h1: the page's heading for search engines and screen readers */
   .logo svg { display:block; }
   .nav { display:flex; gap:6px; }
   .navbtn { background:none; border:0; color:#fff; font-weight:600; font-size:16px; padding:9px 16px; border-radius:13px; cursor:pointer; transition:background .15s, opacity .15s; }
@@ -252,9 +252,9 @@
     background:linear-gradient(140deg,rgba(255,255,255,.3),rgba(255,255,255,.1)); border:1px solid rgba(255,255,255,.3); backdrop-filter:blur(8px); }
   .lockbadge svg { width:12px; height:12px; }
   body.is-pro .lockbadge, body.is-pro .shelfdiv { display:none; }
-  .grpdiv { flex:none; width:20px; align-self:stretch; display:flex; align-items:center; justify-content:center; margin:6px 2px 28px 4px; border-left:1px solid rgba(255,255,255,.1); }
+  .grpdiv { flex:none; width:24px; align-self:stretch; display:flex; align-items:center; justify-content:center; margin:6px 2px 28px 4px; border-left:1px solid rgba(255,255,255,.1); }
   body:not(.is-pro) .grpdiv.afterdiv { border-left:0; }                                     /* right after the Free | Pro divider that line is enough (Pro accounts do not see that divider, so they keep this one) */
-  .grpdiv span { writing-mode:vertical-rl; transform:rotate(180deg); white-space:nowrap; font-size:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:rgba(255,255,255,.64); }
+  .grpdiv span { writing-mode:vertical-rl; transform:rotate(180deg); white-space:nowrap; font-size:12.5px; font-weight:700; letter-spacing:.03em; color:rgba(255,255,255,.64); }
   .shelfdiv { flex:none; width:1px; align-self:stretch; margin:14px 16px 30px; background:linear-gradient(180deg,transparent,rgba(255,255,255,.28),transparent); }
   .protag { display:none; padding:2px 8px; border-radius:6px; background:#fff; color:var(--ink); font-size:11px; font-weight:700; letter-spacing:.04em; }
   .protag.on { display:inline-flex; }
@@ -455,7 +455,7 @@
 
     .shelf { padding-bottom:env(safe-area-inset-bottom, 0px); }
     .strip { padding:2px 6px 12px; } .film { flex:0 0 80px; gap:4px; font-size:11px; }
-    .grpdiv { width:15px; margin:2px 1px 12px 2px; } .grpdiv span { font-size:9px; letter-spacing:.1em; }
+    .grpdiv { width:18px; margin:2px 1px 12px 2px; } .grpdiv span { font-size:12.5px; letter-spacing:.01em; }
     .film > img, .film > svg { width:64px; height:70px; } .film.active::after { bottom:-8px; }          /* the cartridge only: the lock badge inside the button keeps its own small size */
     .lockbadge { top:2px; right:8px; width:20px; height:20px; } .lockbadge svg { width:11px; height:11px; }
     /* accessibility on phones: nothing under 12 px on screen (the page renders at 90%) ... */
@@ -505,7 +505,7 @@
 </head>
 <body>
 <noscript><main style="max-width:720px;margin:0 auto;padding:24px;line-height:1.6">
-<h1>Filmroom: free online film filter for your photos</h1>
+<h2>Filmroom: free online film filter for your photos</h2>
 <p>Filmroom is a free online film photo editor. Pick from 24 film looks inspired by classic stocks (Portra, Velvia, Tri-X and more), add grain, crop and straighten, and download at the photo's original quality. It runs in your browser, so your photos never leave your device.</p>
 <p>Filmroom needs JavaScript to edit photos in your browser. Here is what it does and where to read more:</p>
 <ul><li><a href="/film-looks/">The 24 film looks, explained</a></li><li><a href="/pricing/">Pricing</a>: free to use, Day Pass ₹79, Monthly ₹149, Yearly ₹1,499, Lifetime ₹3,499 (incl. GST)</li><li><a href="/faq/">FAQ</a></li><li><a href="/guides/film-look-without-lightroom/">How to make your photos look like film</a></li><li><a href="/compare/">Filmroom compared with Lightroom, VSCO and Dehancer</a></li></ul>
@@ -534,10 +534,10 @@
 <div class="stars" id="stars" aria-hidden="true"></div>
 <div class="app">
   <header class="top">
-    <div class="logo display">
+    <h1 class="logo display">
       <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="5" width="26" height="20" rx="6" fill="none" stroke="#fff" stroke-width="2.6"/><circle cx="15" cy="15" r="4.6" fill="#fff"/><rect x="5.5" y="2.5" width="6" height="3.5" rx="1.5" fill="#fff"/></svg>
       Filmroom
-    </div>
+    </h1>
     <nav class="nav" aria-label="Editing tools"><button class="navbtn" id="adjtab" disabled>Film</button><button class="navbtn" id="cropbtn" disabled>Crop</button><button class="navbtn" id="adjstab" disabled>Adjustments</button></nav>
     <div class="topr"><div class="split">
       <button class="btn white sm" id="dl" title="Download" disabled>

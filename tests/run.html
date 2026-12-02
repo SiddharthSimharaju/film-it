@@ -461,9 +461,9 @@ const hash = async (algo, buf) => btoa(String.fromCharCode(...new Uint8Array(awa
     
     return { pass: named && valued && live && pressed && tabs && photo && pro, detail: `named ${named}, value read out ${valued}, updates while sliding ${live}, film pressed state ${pressed}, tool pressed state ${tabs}, photo label "${$$('#cv').getAttribute('aria-label')}" ${photo}, Pro film announced ${pro}` };
   });
-  await check('A11Y-3', 'Pinch zoom stays on and notch safe areas are used; animations stop for people who ask for reduced motion; controls have no tap delay', async () => {
+  await check('A11Y-3', 'Page pinch-zoom is off on purpose (the photo itself zooms, see MOB-21) and notch safe areas are used; animations stop for people who ask for reduced motion; controls have no tap delay', async () => {
     const vp = doc.querySelector('meta[name=viewport]').content, rules = [...doc.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch (e) { return []; } });
-    const zoomOk = /viewport-fit=cover/.test(vp) && !/user-scalable\s*=\s*(no|0)|maximum-scale/.test(vp);
+    const zoomOk = /viewport-fit=cover/.test(vp) && /user-scalable\s*=\s*no/.test(vp) && /maximum-scale\s*=\s*1/.test(vp);
     const reduced = rules.some(r => r.media && /prefers-reduced-motion:\s*reduce/.test(r.media.mediaText) && [...r.cssRules].some(x => /transition-duration/.test(x.cssText)));
     const noDelay = getComputedStyle($$('#dl')).touchAction === 'manipulation';
     return { pass: zoomOk && reduced && noDelay, detail: `viewport "${vp}" ok ${zoomOk}; reduced-motion rule ${reduced}; buttons touch-action ${getComputedStyle($$('#dl')).touchAction}` };

@@ -8,7 +8,8 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const PAGES = ['film-looks', 'pricing', 'faq', 'guides/film-look-without-lightroom', 'compare', 'research/film-looks-measured'];
+const LOOK_SLUGS = JSON.parse(fs.readFileSync(path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), 'research/film-looks-measured/data.json'), 'utf8')).looks.map(l => l.lut);
+const PAGES = ['film-looks', 'pricing', 'faq', 'guides/film-look-without-lightroom', 'compare', 'research/film-looks-measured', ...LOOK_SLUGS.map(s => `film-looks/${s}`)];
 const app = read('index.html');
 
 const jsonLd = html => [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(m => JSON.parse(m[1]));
@@ -23,7 +24,7 @@ test('site: every page has one h1, a title, a description, a canonical URL on fi
     const h = read(`${p}/index.html`), url = `https://filmroom.in/${p}/`;
     assert.equal((h.match(/<h1[ >]/g) || []).length, 1, p + ': one h1');
     const title = /<title>(.*?)<\/title>/s.exec(h)[1], desc = /<meta name="description" content="(.*?)">/.exec(h)[1];
-    assert.ok(title.length >= 20 && title.length <= 95, `${p}: title length ${title.length}`); assert.ok(desc.length >= 80 && desc.length <= 230, `${p}: description length ${desc.length}`);
+    assert.ok(title.length >= 20 && title.length <= 65, `${p}: title length ${title.length} (search results cut titles near 60)`); assert.ok(desc.length >= 80 && desc.length <= 170, `${p}: description length ${desc.length}`);
     assert.ok(h.includes(`<link rel="canonical" href="${url}">`), p + ': canonical');
     assert.ok(jsonLd(h).length >= 1, p + ': structured data');
     for (const m of h.matchAll(/(?:href|src)="([^"]+)"/g)) assert.ok(exists(m[1], p), `${p}: broken link ${m[1]}`);
@@ -97,4 +98,24 @@ test('research: the measurements are reproducible from the look files, cover all
   for (const l of d.looks.filter(l => l.mono)) assert.ok(l.saturation_pct <= -99 && l.neutral_cast < 0.5, l.id + ' is black and white');
   assert.ok(read('llms.txt').includes('Measured findings') && read('sitemap.xml').includes('/research/film-looks-measured/'));
   for (const f of ['data.csv', 'data.json']) assert.ok(exists(`/research/film-looks-measured/${f}`));
+});
+
+test('seo: every film look has its own page with a breadcrumb, a way back to the hub, three similar looks and its measured numbers; the hub links to all of them', () => {
+  const d = JSON.parse(read('research/film-looks-measured/data.json')), hub = read('film-looks/index.html');
+  assert.equal(LOOK_SLUGS.length, 24);
+  for (const l of d.looks) {
+    const f = `film-looks/${l.lut}/index.html`, h = read(f);
+    assert.ok(hub.includes(`href="/film-looks/${l.lut}/"`), `the hub links to ${l.lut}`);
+    assert.ok(h.includes('href="/film-looks/"') && h.includes('href="/research/film-looks-measured/"') && h.includes('href="/pricing/"'), `${l.lut} links to the hub, research and pricing`);
+    assert.ok(h.includes(l.strength.toFixed(1)) && h.includes(l.black_lift.toFixed(1)), `${l.lut} shows its measured numbers`);
+    assert.equal((h.match(/href="\/film-looks\/[\w-]+\/"/g) || []).length >= 3, true, `${l.lut} links to similar looks`);
+    assert.ok(jsonLd(h).some(j => j['@type'] === 'BreadcrumbList' && j.itemListElement.length === 3), `${l.lut} has a 3-level breadcrumb`);
+    assert.ok(l.free ? h.includes('one of the 5 free looks') : h.includes('is a Pro look'), `${l.lut} says whether it is free`);
+    assert.ok(read('sitemap.xml').includes(`/film-looks/${l.lut}/`), `${l.lut} is in the sitemap`);
+  }
+});
+test('seo: every page has breadcrumb markup and a "keep reading" block; unknown URLs get a helpful 404 that is kept out of search; the app page has exactly one h1', () => {
+  for (const p of PAGES) { const h = read(`${p}/index.html`); assert.ok(jsonLd(h).some(j => j['@type'] === 'BreadcrumbList'), p + ': breadcrumbs'); assert.ok(h.includes('class="crumbs"') && h.includes('Keep reading'), p + ': crumbs and related links'); }
+  const nf = read('404.html'); assert.match(nf, /name="robots" content="noindex"/); for (const m of nf.matchAll(/href="(\/[^"]*)"/g)) assert.ok(exists(m[1]), '404 link ' + m[1]);
+  assert.equal((app.match(/<h1[ >]/g) || []).length, 1, 'one h1 in the app page'); assert.ok(/<h1 class="logo display">/.test(app));
 });

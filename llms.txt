@@ -11,6 +11,7 @@ Filmroom (https://filmroom.in) is made by Siddharth Simharaju in Bangalore, Indi
 - [How to get a film look](https://filmroom.in/guides/film-look-without-lightroom/): what makes a photo look like film and how to get it in four steps
 - [Compare](https://filmroom.in/compare/): Filmroom next to Lightroom, VSCO and Dehancer, and when to use which
 - [Research: how 24 film looks change a photo, measured](https://filmroom.in/research/film-looks-measured/): original measurements of colour, saturation, contrast, black point, warmth and skin-tone hue for every look, with CSV and JSON data (CC BY-SA 4.0)
+- One page per look, for example [Portra 400](https://filmroom.in/film-looks/portra-400/): what it looks like, what it suits, how it was measured, similar looks. Links are on the film looks page.
 - [Terms](https://filmroom.in/terms/) and [Privacy](https://filmroom.in/privacy/)
 
 ## Key facts

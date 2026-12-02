@@ -57,6 +57,9 @@ LOOKS = [
     ('TM4', 'T-Max 400', 'B&W', False, 'Kodak', 'Clean black and white with a little more contrast and grain than T-Max 100.', 'everyday B&W, low light'),
 ]
 
+RESEARCH = research_page.build({l[0]: l[1] for l in LOOKS})
+SLUG = {l['id']: l['lut'] for l in RESEARCH['data']['looks']}          # /film-looks/<slug>/ pages use the look file name
+
 PERSON = {'@type': 'Person', 'name': 'Siddharth Simharaju', 'url': 'https://github.com/SiddharthSimharaju', 'address': {'@type': 'PostalAddress', 'addressLocality': 'Bangalore', 'addressCountry': 'IN'}}
 
 # Only facts that can be checked (the repository history, the README and what testers asked for). To add the personal story, edit this block and run the script.
@@ -79,8 +82,22 @@ def money(n): return '₹' + format(n, ',')
 def faq_ld(items):
     return {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in items]}
 
-def page(path, title, description, h1, lead, body, jsonld=None, priority='0.8', depth=None):
-    PAGES.append(dict(path=path, title=title, description=description, h1=h1, lead=lead, body=body, jsonld=jsonld or [], priority=priority))
+SEO = {  # path: (title, description). Titles stay near 60 characters so search results do not cut them off.
+    '/pricing/': ('Filmroom Pricing: Free, Day Pass ₹79, Pro from ₹149', 'Filmroom is free to use. Pro unlocks all 24 film looks: Day Pass ₹79, Monthly ₹149, Yearly ₹1,499, Lifetime ₹3,499. Prices include GST.'),
+    '/film-looks/': ('24 Film Looks Explained: Portra, Velvia, Tri-X | Filmroom', 'All 24 Filmroom film looks in plain words: what each one looks like and what it suits. Natural, vivid, soft and warm, colour, retro and black and white.'),
+    '/faq/': ('Filmroom FAQ: Free? Photos Uploaded? Formats, Pricing', 'Answers about Filmroom, the free online film photo editor: pricing, the Day Pass, privacy, file formats, quality, phones and how it differs from Lightroom.'),
+    '/guides/film-look-without-lightroom/': ('How to Make Photos Look Like Film (Without 30 Sliders)', 'What makes a photo look like film, which look suits which photo, and how to get it in four steps in your browser, without Lightroom presets.'),
+    '/compare/': ('Filmroom vs Lightroom, VSCO and Dehancer for Film Looks', 'An honest comparison of Filmroom with Lightroom presets, VSCO and Dehancer for getting a film look: what each is for and who should pick which.'),
+    '/research/film-looks-measured/': ('How 24 Film Looks Change a Photo, Measured | Filmroom', 'Original research: we measured how Filmroom\'s 24 film looks change colour, saturation, contrast, black point, warmth and skin tones. Data and method included.'),
+}
+SHORT = {'/pricing/': 'Pricing', '/film-looks/': 'Film looks', '/faq/': 'FAQ', '/guides/film-look-without-lightroom/': 'How to get a film look', '/compare/': 'Compare', '/research/film-looks-measured/': 'Research: looks measured'}
+RELATED = {'/pricing/': ['/faq/', '/film-looks/', '/compare/'], '/film-looks/': ['/guides/film-look-without-lightroom/', '/research/film-looks-measured/', '/pricing/'], '/faq/': ['/pricing/', '/film-looks/', '/compare/'],
+           '/guides/film-look-without-lightroom/': ['/film-looks/', '/research/film-looks-measured/', '/compare/'], '/compare/': ['/pricing/', '/film-looks/', '/faq/'], '/research/film-looks-measured/': ['/film-looks/', '/guides/film-look-without-lightroom/', '/pricing/']}
+RELATED_LOOK = ['/film-looks/', '/research/film-looks-measured/', '/pricing/']
+
+def page(path, title, description, h1, lead, body, jsonld=None, priority='0.8', depth=None, short=None, related=None):
+    title, description = SEO.get(path, (title, description)); short = short or SHORT.get(path, h1); related = related or RELATED.get(path, [])
+    PAGES.append(dict(path=path, title=title, description=description, h1=h1, lead=lead, body=body, jsonld=jsonld or [], priority=priority, short=short, related=related))
 
 # ------------------------------------------------------------------ pricing
 rows = ''.join(f'<tr><td><b>{e(n)}</b></td><td>{money(p) if p else "₹0"} {e(per)}</td><td>{e(s)}</td></tr>' for n, p, per, s in PLANS)
@@ -113,7 +130,7 @@ order = [('Natural', 'Free'), ('Vivid', 'Free'), ('B&W', 'Free'), ('Soft & warm'
 sections = ''
 for gname, tier in order:
     items = [l for l in LOOKS if l[2] == gname and (l[3] == (tier == 'Free'))]
-    cards = ''.join(f'<h3 id="{l[0].lower()}">{e(l[1])} <small>({e(l[4])}-inspired)</small></h3><p><img src="/assets/films/{l[0].lower()}.webp" alt="{e(l[1])} film canister" width="50" height="54" loading="lazy" style="float:left;margin:2px 14px 6px 0"> {e(l[5])} Good for {e(l[6])}.</p>' for l in items)
+    cards = ''.join(f'<h3 id="{l[0].lower()}">{e(l[1])} <small>({e(l[4])}-inspired) · <a href="/film-looks/{SLUG[l[0]]}/">details and measurements</a></small></h3><p><img src="/assets/films/{l[0].lower()}.webp" alt="{e(l[1])} film canister" width="50" height="54" loading="lazy" style="float:left;margin:2px 14px 6px 0"> {e(l[5])} Good for {e(l[6])}.</p>' for l in items)
     sections += f'<h2>{e(gname)} <small>({tier})</small></h2>{cards}'
 page('/film-looks/', 'Filmroom film looks: Portra, Velvia, Tri-X and 21 more, explained',
      'All 24 Filmroom film looks explained in plain words: what each one looks like and what it is good for. Natural, vivid, soft and warm, colour, retro and black and white.',
@@ -128,7 +145,7 @@ page('/film-looks/', 'Filmroom film looks: Portra, Velvia, Tri-X and 21 more, ex
 <h2>About these looks</h2>
 <p>The looks are colour lookup tables sampled from real film stocks (the <a href="https://rawpedia.rawtherapee.com/Film_Simulation">RawTherapee Film Simulation Collection</a>, CC BY-SA 4.0). They approximate each film's character and are not the manufacturers' own processing. How each look changes colour and tone has been measured: <a href="/research/film-looks-measured/">see the research</a>. Film and brand names are used only to identify the look. Filmroom is not affiliated with or endorsed by Fujifilm, Kodak, Ilford or Polaroid.</p>
 ''' + ABOUT_HTML,
-     [{'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Filmroom film looks', 'numberOfItems': len(LOOKS), 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': l[1], 'description': l[5], 'url': f'{SITE}/film-looks/#{l[0].lower()}'} for i, l in enumerate(LOOKS)]}], '0.9')
+     [{'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Filmroom film looks', 'numberOfItems': len(LOOKS), 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': l[1], 'description': l[5], 'url': f'{SITE}/film-looks/{SLUG[l[0]]}/'} for i, l in enumerate(LOOKS)]}], '0.9')
 
 # ------------------------------------------------------------------ faq
 FAQ = [
@@ -203,14 +220,13 @@ page('/compare/', 'Filmroom vs Lightroom, VSCO and Dehancer: which film look too
 <p><a href="/">Try Filmroom free</a> · <a href="/pricing/">Pricing</a> · <a href="/film-looks/">All film looks</a></p>''', [], '0.7')
 
 # ------------------------------------------------------------------ research: measured from the look files (tools/measure-looks.py)
-RESEARCH = research_page.build({l[0]: l[1] for l in LOOKS})
 page('/research/film-looks-measured/', 'How 24 film looks change a photo, measured: saturation, contrast, warmth and skin tones',
      'Original research: we measured how each of Filmroom\'s 24 film looks changes colour, saturation, contrast, black point, warmth and skin-tone hue, and which looks are most alike. Data and method included.',
      'How 24 film looks change a photo, measured', 'The first side-by-side measurement of what each film look actually does to colour and tone, with the data to check it.',
      RESEARCH['body'], RESEARCH['jsonld'], '0.9')
 
 # ------------------------------------------------------------------ rendering
-CSS_EXTRA = '<style>.chart{width:100%;height:auto;margin:10px 0}.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin:6px 0 0}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.note{color:var(--muted);font-size:14px}.crumbs{color:var(--muted);font-size:14px;margin:0 0 6px}.lead{font-size:18px;color:rgba(255,255,255,.9);margin:6px 0 18px}small{color:var(--muted);font-weight:400;font-size:.8em}img{border-radius:8px;background:rgba(255,255,255,.04)}ol{padding-left:22px}</style>'
+CSS_EXTRA = '<style>.chart{width:100%;height:auto;margin:10px 0}.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin:6px 0 0}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.note{color:var(--muted);font-size:14px}.crumbs{color:var(--muted);font-size:14px;margin:-18px 0 14px}.crumbs a{color:var(--muted)}.crumbs a:hover{color:#fff}.lead{font-size:18px;color:rgba(255,255,255,.9);margin:6px 0 18px}small{color:var(--muted);font-weight:400;font-size:.8em}img{border-radius:8px;background:rgba(255,255,255,.04)}ol{padding-left:22px}</style>'
 
 def render(p):
     url = SITE + p['path']; depth = p['path'].count('/') - 1
@@ -219,6 +235,12 @@ def render(p):
     org = {'@context': 'https://schema.org', '@type': 'WebPage', 'name': p['title'], 'url': url, 'description': p['description'], 'isPartOf': {'@type': 'WebSite', 'name': 'Filmroom', 'url': SITE + '/'}, 'author': PERSON, 'dateModified': '2026-12-02'}
     ld += f'<script type="application/ld+json">{json.dumps(org, ensure_ascii=False, separators=(",", ":"))}</script>\n'
     nav = ''.join(f'<a href="{href}">{e(label)}</a>' for href, label in NAV)
+    trail = [('Filmroom', '/')] + ([('Film looks', '/film-looks/')] if p['path'].startswith('/film-looks/') and p['path'] != '/film-looks/' else []) + [(p['short'], None)]
+    crumbs = '<nav class="crumbs" aria-label="Breadcrumb">' + ' › '.join(f'<a href="{h}">{e(t)}</a>' if h else e(t) for t, h in trail) + '</nav>'
+    ld += '<script type="application/ld+json">' + json.dumps({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': t, **({'item': SITE + h} if h else {})} for i, (t, h) in enumerate(trail)]}, ensure_ascii=False, separators=(',', ':')) + '</script>\n'
+    by_path = {q['path']: q for q in PAGES}
+    related = ''.join(f'<li><a href="{r}">{e(by_path[r]["h1"])}</a></li>' for r in p.get('related', []) if r in by_path)
+    related = f'<h2>Keep reading</h2><ul>{related}</ul>' if related else ''
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -240,18 +262,68 @@ def render(p):
 <body>
 <div class="wrap">
   <div class="top"><a class="brand" href="/">Filmroom</a><a class="back" href="/">Open the editor →</a></div>
+  {crumbs}
   <h1>{e(p['h1'])}</h1>
   <p class="meta">Updated {UPDATED}</p>
   <p class="lead">{e(p['lead'])}</p>
   {p['body']}
+  {related}
   <div class="foot">{nav}<a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><span>© Filmroom</span></div>
 </div>
 </body>
 </html>
 '''
 
+# ------------------------------------------------------------------ one page per film look (long-tail searches such as "Portra 400 look online")
+def look_pages():
+    d = RESEARCH['data']; by = {l['id']: l for l in d['looks']}; dist = d['distance']; colour = [l for l in d['looks'] if not l['mono']]; nm = {l[0]: l[1] for l in LOOKS}; info = {l[0]: l for l in LOOKS}
+    sgn = research_page.sgn; num = research_page.num
+    for lid, name, group, free, brand, what, good in LOOKS:
+        m = by[lid]; slug = SLUG[lid]; near = sorted(dist[lid].items(), key=lambda kv: kv[1])[:3]
+        beats = lambda key, pool: sum(1 for o in pool if o['id'] != lid and o[key] < m[key])
+        s = []
+        if m['mono']:
+            s.append(f'It is a black and white look: it removes all colour, so its colour change ({num(m["strength"])}) is in the same range as the other {len([x for x in d["looks"] if x["mono"]]) - 1} black and white looks.')
+        else:
+            s.append(f'It changes colours by {num(m["strength"])} on average, more than {beats("strength", colour)} of the other {len(colour) - 1} colour looks.')
+            s.append('It leaves colour intensity almost unchanged.' if abs(m['saturation_pct']) < 3 else f'It makes colours {"more" if m["saturation_pct"] > 0 else "less"} intense ({sgn(m["saturation_pct"])}%), more saturating than {beats("saturation_pct", colour)} of the other {len(colour) - 1} colour looks.')
+            if abs(m['skin_hue_deg']) <= 5: s.append('It keeps skin tones within 5 degrees of their natural hue.')
+            else: s.append(f'It turns skin tones toward {"yellow" if m["skin_hue_deg"] > 0 else "red"} by about {num(abs(m["skin_hue_deg"]))} degrees.')
+            if abs(m['foliage_hue_deg']) >= 3: s.append(f'It shifts greens toward {"blue-green" if m["foliage_hue_deg"] > 0 else "yellow-green"} by about {num(abs(m["foliage_hue_deg"]))} degrees.')
+        s.append(f'Contrast is {"steeper" if m["contrast_pct"] > 0 else "flatter"} than the original by {num(abs(m["contrast_pct"]))}%, steeper than {beats("contrast_pct", d["looks"])} of the other {len(d["looks"]) - 1} looks.')
+        s.append('It keeps pure black pure black.' if m['black_lift'] == 0 else f'It lifts pure black to L* {num(m["black_lift"])}, a faded-black look; {sum(1 for x in d["looks"] if x["black_lift"] == 0)} of the {len(d["looks"])} looks keep true black.')
+        s.append('Greys stay neutral.' if m['neutral_cast'] < 1 else f'Greys pick up a colour cast ({num(m["neutral_cast"])}).')
+        row = lambda k, v: f'<tr><td>{k}</td><td>{v}</td></tr>'
+        table = '<table><tr><th>Measure</th><th>This look</th></tr>' + row('Colour change', num(m['strength'])) + ('' if m['mono'] else row('Saturation', sgn(m['saturation_pct']) + '%')) + row('Contrast', sgn(m['contrast_pct']) + '%') + row('Black lift (L*)', num(m['black_lift'])) + ('' if m['mono'] else row('Warmth (yellow +, blue −)', sgn(m['warmth'])) + row('Skin hue', sgn(m['skin_hue_deg']) + '°') + row('Foliage hue', sgn(m['foliage_hue_deg']) + '°')) + '</table>'
+        sim = ''.join(f'<li><a href="/film-looks/{SLUG[o]}/"><b>{e(nm[o])}</b></a>: {e(info[o][5])} (average colour difference {num(v)})</li>' for o, v in near)
+        plan = ('is one of the 5 free looks (plus Original): you can download it on the Free plan, at the photo\'s original size.' if free else 'is a Pro look. You can preview it on your own photo for free. To download it you need a plan: the Day Pass (₹79 for 24 hours), Pro Monthly (₹149), Yearly (₹1,499) or Lifetime (₹3,499).')
+        body = f'''<div class="summary"><h2>At a glance</h2><ul><li><b>Group:</b> {e(group)} · <b>Inspired by:</b> {e(brand)} · {"<b>Free</b>" if free else "<b>Pro</b> (free to preview)"}</li><li><b>What it looks like:</b> {e(what)}</li><li><b>Good for:</b> {e(good)}</li></ul></div>
+<h2>What the {e(name)} look does to a photo</h2><p>{e(" ".join(s))}</p>{table}
+<p>These numbers come from our <a href="/research/film-looks-measured/">measurement of all 24 looks</a>, which explains the method and lets you compare them.</p>
+<h2>How to use it</h2><ol><li>Open <a href="/">filmroom.in</a> and drop in a photo. It stays on your device.</li><li>Click <b>{e(name)}</b> on the shelf, under {e(group)}.</li><li>Lower the Filter slider if it is too strong, and add grain if you want it.</li><li>Download at the photo\'s original size.</li></ol>
+<h2>Similar looks</h2><ul>{sim}</ul>
+<h2>Free or Pro?</h2><p>{e(name)} {plan}</p>
+<p>The look approximates the character of {e(brand)}-style film and is not the manufacturer\'s own processing. Filmroom is not affiliated with or endorsed by {e(brand)}. See <a href="/film-looks/">all 24 looks</a>.</p>'''
+        page(f'/film-looks/{slug}/', f'{name} Look Online: ' + ('Free' if free else 'Free Preview') + ' | Filmroom', f'Try the {name} film look on your own photo in your browser. What it looks like, what it suits, how it measures against the other 23 looks, and similar looks.',
+             f'{name} film look: what it does to your photo', f'{what} Good for {good}.', body, [], '0.7', short=name, related=RELATED_LOOK)
+
+look_pages()
+
+def not_found():
+    nav = ''.join(f'<a href="{href}">{e(label)}</a>' for href, label in NAV)
+    return f'''<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex"><title>Page not found | Filmroom</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/legal.css">
+</head><body><div class="wrap"><div class="top"><a class="brand" href="/">Filmroom</a><a class="back" href="/">Open the editor →</a></div>
+<h1>That page is not here</h1><p class="lead">The link may be old or mistyped. Here is where most people are looking for:</p>
+<ul><li><a href="/">The editor: give a photo a film look</a></li><li><a href="/film-looks/">The 24 film looks, explained</a></li><li><a href="/pricing/">Pricing</a></li><li><a href="/faq/">FAQ</a></li></ul>
+<div class="foot">{nav}<a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><span>© Filmroom</span></div></div></body></html>
+'''
+
 def files():
-    out = {}
+    out = {'404.html': not_found()}
     for p in PAGES: out[p['path'].strip('/') + '/index.html'] = render(p)
     urls = [('/', '1.0')] + [(p['path'], p['priority']) for p in PAGES] + [('/terms/', '0.3'), ('/privacy/', '0.3')]
     out['sitemap.xml'] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{SITE}{u}</loc><lastmod>2026-12-02</lastmod><priority>{pr}</priority></url>\n' for u, pr in urls) + '</urlset>\n'
@@ -276,6 +348,7 @@ Filmroom (https://filmroom.in) is made by Siddharth Simharaju in Bangalore, Indi
 - [How to get a film look]({SITE}/guides/film-look-without-lightroom/): what makes a photo look like film and how to get it in four steps
 - [Compare]({SITE}/compare/): Filmroom next to Lightroom, VSCO and Dehancer, and when to use which
 - [Research: how 24 film looks change a photo, measured]({SITE}/research/film-looks-measured/): original measurements of colour, saturation, contrast, black point, warmth and skin-tone hue for every look, with CSV and JSON data (CC BY-SA 4.0)
+- One page per look, for example [{LOOKS[7][1]}]({SITE}/film-looks/{SLUG[LOOKS[7][0]]}/): what it looks like, what it suits, how it was measured, similar looks. Links are on the film looks page.
 - [Terms]({SITE}/terms/) and [Privacy]({SITE}/privacy/)
 
 ## Key facts
