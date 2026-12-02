@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+"""Builds Filmroom's static, crawler-readable pages (film looks, pricing, FAQ, guide, comparison) plus robots.txt, sitemap.xml and llms.txt.
+
+Why: AI assistants and search engines read raw HTML, and the app itself is a JavaScript editor with little text. These pages answer the questions people
+actually ask (what is it, what does it cost, which look is which, how does it compare) in plain HTML that needs no JavaScript.
+
+    python3 tools/build-pages.py          # rewrite the pages
+    python3 tools/build-pages.py --check  # exit 1 if any generated file is out of date
+
+The facts here (prices, limits, formats) must match index.html (LIMITS, PLANS): server/test/site.test.js fails if they drift apart.
+Edit the content below, run this script, commit the generated files.
+"""
+import html, json, pathlib, sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SITE = 'https://filmroom.in'
+UPDATED = '2 December 2026'
+DESC = ("Filmroom is a free online film photo editor. Pick from 24 film looks inspired by classic stocks (Portra, Velvia, Tri-X and more), add grain, crop and straighten, "
+        "and download at the photo's original quality. It runs in your browser, so your photos never leave your device.")
+
+PLANS = [  # name, price (INR incl. GST), per, summary
+    ('Free', 0, 'forever', 'Original plus 5 film looks (preview all 24), original-quality export as JPEG or PNG, 25 photos open at once, files up to 50 MB and 24 megapixels, 10 downloads a day, crop, straighten and adjustments.'),
+    ('Day Pass', 79, 'for 24 hours', 'Everything in Pro for 24 hours from payment: all 24 looks, every format, unlimited downloads, ZIP download. One payment, no renewal.'),
+    ('Pro Monthly', 149, 'per month', 'All 24 film looks, JPEG, PNG, WebP, TIFF and BMP, files up to 60 MB and 60 megapixels, unlimited downloads, Download all as ZIP (up to 25 photos). Cancel any time.'),
+    ('Pro Yearly', 1499, 'per year', 'Everything in Monthly with files up to 100 MB and 100 megapixels. Works out to about ₹125 a month.'),
+    ('Lifetime', 3499, 'once', 'Everything in Pro, files up to 150 MB and 120 megapixels, one payment for as long as Filmroom offers Pro.'),
+]
+
+# id, name, group, free?, brand, what it looks like, good for
+LOOKS = [
+    ('REAL', 'Reala 100', 'Natural', True, 'Fujifilm', 'Natural, true-to-life colour with gentle contrast. A colour negative look that keeps skin tones honest.', 'everyday photos, portraits, travel'),
+    ('PROV', 'Provia 100F', 'Natural', True, 'Fujifilm', 'Neutral, accurate colour from a slide film, with a touch more contrast than the original.', 'all-round use, landscapes, product shots'),
+    ('VELV', 'Velvia 50', 'Vivid', True, 'Fujifilm', 'Very saturated, punchy colour with strong contrast. Greens and reds really pop.', 'landscapes, nature, bold colour'),
+    ('S400', 'Superia 400', 'Vivid', True, 'Fujifilm', 'A consumer colour negative look: punchy, a little cool in the shadows, with lively greens.', 'street, snapshots, everyday colour'),
+    ('ACRS', 'Acros 100', 'B&W', True, 'Fujifilm', 'Smooth black and white with fine tonal gradation and clean contrast.', 'architecture, portraits, quiet scenes'),
+    ('400H', 'Pro 400H', 'Soft & warm', False, 'Fujifilm', 'Soft, pastel colour with airy highlights and gentle greens.', 'weddings, portraits, bright light'),
+    ('P160', 'Portra 160', 'Soft & warm', False, 'Kodak', 'The softest Portra: low contrast, muted pastels, flattering skin tones.', 'portraits, fashion, soft daylight'),
+    ('P400', 'Portra 400', 'Soft & warm', False, 'Kodak', 'Soft contrast, warm natural skin tones and gentle colour. The classic portrait film look.', 'portraits, lifestyle, mixed light'),
+    ('P800', 'Portra 800', 'Soft & warm', False, 'Kodak', 'Portra warmth with a little more contrast and punch, made for low light.', 'evenings, indoor, golden hour'),
+    ('FP', 'FP-100C', 'Soft & warm', False, 'Fujifilm', 'Instant-film colour: soft, warm and a bit faded, like a peel-apart print.', 'nostalgic portraits, details'),
+    ('POLA', 'Polaroid 690', 'Soft & warm', False, 'Polaroid', 'The instant-camera look: lifted blacks, warm tones and a dreamy softness.', 'friends, parties, nostalgia'),
+    ('SENS', 'Sensia 100', 'Colour', False, 'Fujifilm', 'Balanced consumer slide colour with a lively but controlled finish.', 'travel, general colour'),
+    ('P4X', 'Provia 400X', 'Colour', False, 'Fujifilm', 'Neutral slide colour for a faster film, with a little more contrast and grain than Provia 100F.', 'overcast days, action, low light'),
+    ('XTRA', 'X-Tra 800', 'Colour', False, 'Fujifilm', 'High-speed consumer film: warm, grainy and a little rough around the edges.', 'night street, casual snaps'),
+    ('ASTI', 'Astia 100F', 'Colour', False, 'Fujifilm', 'Gentle slide film with soft contrast and flattering skin tones.', 'portraits, fashion, soft light'),
+    ('EKTR', 'Ektar 100', 'Colour', False, 'Kodak', 'Very fine grain and rich, saturated colour from a colour negative.', 'landscapes, architecture, travel'),
+    ('EKTA', 'Ektachrome 100', 'Colour', False, 'Kodak', 'Clean, slightly cool slide colour with crisp contrast.', 'product, sky and water, clean colour'),
+    ('KODA', 'Kodachrome 64', 'Colour', False, 'Kodak', 'The legendary slide look: rich warm reds and yellows with deep contrast.', 'street, vintage mood, warm light'),
+    ('FPN', 'FP-100C Neg', 'Retro', False, 'Fujifilm', 'Faded and warm with lifted blacks and soft contrast, a vintage print feel.', 'retro moods, memories'),
+    ('XPRO', 'Superia XPRO', 'Retro', False, 'Fujifilm', 'A cross-processed look: bold colour shifts toward green and cyan with high contrast.', 'creative, edgy, experimental'),
+    ('TRIX', 'Tri-X 400', 'B&W', False, 'Kodak', 'Classic gritty black and white: strong contrast and visible grain.', 'street, reportage, drama'),
+    ('HP5', 'HP5 Plus 400', 'B&W', False, 'Ilford', 'Flexible black and white with moderate contrast and a gentle grain.', 'street, portraits, general B&W'),
+    ('TM1', 'T-Max 100', 'B&W', False, 'Kodak', 'Fine-grained, sharp black and white with modern, clean tones.', 'architecture, studio, detail'),
+    ('TM4', 'T-Max 400', 'B&W', False, 'Kodak', 'Clean black and white with a little more contrast and grain than T-Max 100.', 'everyday B&W, low light'),
+]
+
+NAV = [('/film-looks/', 'Film looks'), ('/pricing/', 'Pricing'), ('/faq/', 'FAQ'), ('/guides/film-look-without-lightroom/', 'How to get a film look'), ('/compare/', 'Compare')]
+PAGES = []   # filled below: dict(path, title, description, h1, body, jsonld, priority)
+
+e = html.escape
+def money(n): return '₹' + format(n, ',')
+
+def faq_ld(items):
+    return {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in items]}
+
+def page(path, title, description, h1, lead, body, jsonld=None, priority='0.8', depth=None):
+    PAGES.append(dict(path=path, title=title, description=description, h1=h1, lead=lead, body=body, jsonld=jsonld or [], priority=priority))
+
+# ------------------------------------------------------------------ pricing
+rows = ''.join(f'<tr><td><b>{e(n)}</b></td><td>{money(p) if p else "₹0"} {e(per)}</td><td>{e(s)}</td></tr>' for n, p, per, s in PLANS)
+offers = [{'@type': 'Offer', 'name': n, 'price': str(p), 'priceCurrency': 'INR', 'description': s, 'url': f'{SITE}/pricing/', 'availability': 'https://schema.org/InStock'} for n, p, per, s in PLANS]
+page('/pricing/', 'Filmroom pricing: free, ₹79 Day Pass, ₹149 monthly, ₹1,499 yearly, ₹3,499 lifetime',
+     'Filmroom is free to use with 6 looks and original-quality export. Pro unlocks all 24 film looks: Day Pass ₹79, Monthly ₹149, Yearly ₹1,499, Lifetime ₹3,499. Prices include GST.',
+     'Filmroom pricing', 'Filmroom is free to try. Pay only if you want all 24 film looks, more file formats and no daily download limit.',
+     f'''<h2>Plans and prices</h2>
+<p>All prices are in Indian rupees and include GST. Payments are taken by Dodo Payments, the seller of record. There are no ads.</p>
+<table><tr><th>Plan</th><th>Price</th><th>What you get</th></tr>{rows}</table>
+<h2>What is the difference between Free and Pro?</h2>
+<ul><li><b>Film looks:</b> Free includes Original and 5 looks (Reala 100, Provia 100F, Velvia 50, Superia 400, Acros 100) and lets you preview all 24. Pro lets you download all 24.</li>
+<li><b>Quality:</b> every plan exports at the photo's original size. Free does not shrink your photo.</li>
+<li><b>Formats:</b> Free saves JPEG or PNG. Pro adds WebP, TIFF and BMP (and AVIF where your browser can write it).</li>
+<li><b>Downloads:</b> Free allows 10 downloads a day. Pro and the Day Pass are unlimited.</li>
+<li><b>Batch:</b> Pro and the Day Pass can download many photos as one ZIP (up to 25).</li>
+<li><b>File size:</b> Free opens files up to 50 MB and 24 megapixels. Pro opens up to 60 MB and 60 MP (Monthly), 100 MB and 100 MP (Yearly) or 150 MB and 120 MP (Lifetime).</li></ul>
+<h2>Which plan should I pick?</h2>
+<ul><li><b>One shoot, one afternoon:</b> the ₹79 Day Pass gives you everything for 24 hours, with nothing to cancel.</li>
+<li><b>Regular use:</b> Pro Monthly at ₹149, cancel any time.</li>
+<li><b>You will keep using it:</b> Pro Yearly at ₹1,499 costs about ₹125 a month.</li>
+<li><b>Never think about it again:</b> Lifetime at ₹3,499, one payment.</li></ul>
+<h2>Refunds and cancelling</h2>
+<p>You can ask for a refund within 7 days of a payment. Monthly and Yearly renew automatically until you cancel, and you keep the plan until the end of the period you paid for. The Day Pass and Lifetime are one-time payments. Read the full <a href="/terms/">Terms of Service</a>.</p>''', [
+         {'@context': 'https://schema.org', '@type': 'WebApplication', 'name': 'Filmroom', 'url': SITE + '/', 'applicationCategory': 'MultimediaApplication', 'operatingSystem': 'Any (web browser)',
+          'description': DESC, 'offers': offers}], '0.9')
+
+# ------------------------------------------------------------------ film looks
+order = [('Natural', 'Free'), ('Vivid', 'Free'), ('B&W', 'Free'), ('Soft & warm', 'Pro'), ('Colour', 'Pro'), ('Retro', 'Pro'), ('B&W', 'Pro')]
+sections = ''
+for gname, tier in order:
+    items = [l for l in LOOKS if l[2] == gname and (l[3] == (tier == 'Free'))]
+    cards = ''.join(f'<h3 id="{l[0].lower()}">{e(l[1])} <small>({e(l[4])}-inspired)</small></h3><p><img src="/assets/films/{l[0].lower()}.webp" alt="{e(l[1])} film canister" width="50" height="54" loading="lazy" style="float:left;margin:2px 14px 6px 0"> {e(l[5])} Good for {e(l[6])}.</p>' for l in items)
+    sections += f'<h2>{e(gname)} <small>({tier})</small></h2>{cards}'
+page('/film-looks/', 'Filmroom film looks: Portra, Velvia, Tri-X and 21 more, explained',
+     'All 24 Filmroom film looks explained in plain words: what each one looks like and what it is good for. Natural, vivid, soft and warm, colour, retro and black and white.',
+     'The 24 film looks in Filmroom', 'Most people do not know the film names, so here is what each look does to a photo and what it suits. Looks are grouped by how they look, not by brand.',
+     f'''<div class="summary"><h2>The short version</h2><ul>
+<li><b>Free (Original + 5):</b> Reala 100, Provia 100F (natural), Velvia 50, Superia 400 (vivid), Acros 100 (black and white).</li>
+<li><b>Pro (the other 19):</b> soft and warm portrait looks, rich colour slide looks, retro looks and four black and white films.</li>
+<li>You can preview every look on your own photo for free. Downloading a Pro look needs a plan.</li></ul></div>
+{sections}
+<h2>Which look should I choose?</h2>
+<ul><li><b>Portraits and skin tones:</b> Portra 400, Portra 160, Pro 400H or Astia 100F.</li><li><b>Landscapes and travel:</b> Velvia 50, Provia 100F or Ektar 100.</li><li><b>Street and night:</b> Tri-X 400, HP5 Plus 400, X-Tra 800 or Kodachrome 64.</li><li><b>Nostalgia:</b> Polaroid 690, FP-100C or FP-100C Neg.</li><li><b>Not sure:</b> start with Portra 400 for people or Provia 100F for everything else, then lower the Filter slider until it feels right.</li></ul>
+<h2>About these looks</h2>
+<p>The looks are colour lookup tables sampled from real film stocks (the <a href="https://rawpedia.rawtherapee.com/Film_Simulation">RawTherapee Film Simulation Collection</a>, CC BY-SA 4.0). They approximate each film's character and are not the manufacturers' own processing. Film and brand names are used only to identify the look. Filmroom is not affiliated with or endorsed by Fujifilm, Kodak, Ilford or Polaroid.</p>''',
+     [{'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Filmroom film looks', 'numberOfItems': len(LOOKS), 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': l[1], 'description': l[5], 'url': f'{SITE}/film-looks/#{l[0].lower()}'} for i, l in enumerate(LOOKS)]}], '0.9')
+
+# ------------------------------------------------------------------ faq
+FAQ = [
+ ('What is Filmroom?', 'Filmroom is a free online film photo editor. You drop in a photo, pick one of 24 film looks inspired by classic stocks such as Portra, Velvia and Tri-X, add grain, crop and straighten, and download it. It runs in your browser and there is nothing to install.'),
+ ('Is Filmroom free?', 'Yes. The Free plan includes Original and 5 film looks, original-quality export as JPEG or PNG, and 10 downloads a day. You can preview all 24 looks for free. Pro plans unlock all 24 looks, more formats and unlimited downloads.'),
+ ('Do my photos get uploaded?', 'No. Filmroom edits your photos inside your browser using your device\'s graphics chip. Your photos are never sent to our servers or anyone else\'s.'),
+ ('Does the free plan lower the quality of my photo?', 'No. Every plan exports at the photo\'s original size. Free does not shrink or watermark your photo.'),
+ ('How much does Filmroom Pro cost?', 'Day Pass ₹79 for 24 hours, Pro Monthly ₹149 a month, Pro Yearly ₹1,499 a year (about ₹125 a month) and Lifetime ₹3,499 once. All prices include GST.'),
+ ('What is the Day Pass?', 'A one-payment plan for ₹79 that gives you everything in Pro for 24 hours from the time you pay. It does not renew, so there is nothing to cancel.'),
+ ('Which film looks are included for free?', 'Original plus Reala 100, Provia 100F, Velvia 50, Superia 400 and Acros 100. The other 19 looks are Pro, and you can still preview them on your photo.'),
+ ('Which file types can I open and save?', 'You can open JPG, PNG, WebP, AVIF, BMP, GIF, HEIC and TIFF. You can save as the original format, PNG, JPEG, WebP, TIFF or BMP (and AVIF where your browser can write it). Browsers cannot write HEIC, so HEIC photos are saved as JPEG. Free saves JPEG or PNG.'),
+ ('Can I edit many photos at once?', 'Yes. You can open up to 25 photos at once. Each keeps its own look, grain, adjustments and crop. "Apply look to all" copies one photo\'s look to the rest, and Pro or a Day Pass can download everything as one ZIP.'),
+ ('Does it work on my phone?', 'Yes. Filmroom works in the browser on iPhone, Android and desktop. You can also add it to your home screen as an app from the "Install app" link.'),
+ ('What can I adjust besides the film look?', 'Film strength from 0 to 100%, grain, exposure, contrast, highlights and shadows, plus crop with aspect-ratio presets, a straighten slider and an auto-straighten button.'),
+ ('Is Filmroom a replacement for Lightroom?', 'No. Lightroom is a full photo editor and library. Filmroom is a focused tool for one job: giving a photo a film look quickly, without learning dozens of sliders. Many people use both.'),
+ ('Are these the real film stocks?', 'They are looks sampled from real film stocks and they approximate each film\'s character. They are not the manufacturers\' own processing, and Filmroom is not affiliated with Fujifilm, Kodak, Ilford or Polaroid.'),
+ ('Do I need an account?', 'No, you can edit and save on the Free plan without one. You sign in with Google only to buy a plan or to keep your plan across devices.'),
+ ('How do refunds and cancelling work?', 'You can ask for a refund within 7 days of a payment. Monthly and Yearly renew until you cancel, and you keep the plan until the end of what you paid for. The Day Pass and Lifetime are one-time payments.'),
+ ('Who makes Filmroom?', 'Filmroom is a small independent project made by Siddharth Simharaju in Bangalore, India, built with Claude Code.'),
+]
+page('/faq/', 'Filmroom FAQ: is it free, are photos uploaded, which formats, what does Pro cost',
+     'Answers to common questions about Filmroom, the free online film photo editor: pricing, the Day Pass, privacy, file formats, quality, phones and how it differs from Lightroom.',
+     'Filmroom FAQ', 'Short answers to what people ask most.',
+     ''.join(f'<h2>{e(q)}</h2><p>{e(a)}</p>' for q, a in FAQ), [faq_ld(FAQ)], '0.9')
+
+# ------------------------------------------------------------------ guide
+page('/guides/film-look-without-lightroom/', 'How to make your photos look like film (without 30 sliders)',
+     'What actually makes a photo look like film, which look suits which kind of photo, and how to get it in four steps in your browser, without Lightroom presets or learning dozens of sliders.',
+     'How to make your photos look like film', 'A film look is mostly five things. Here is what they are, and the quickest way to get them.',
+     '''<h2>What makes a photo look like film?</h2>
+<ul><li><b>Colour response.</b> Each film renders colour its own way: Portra is soft and warm, Velvia is saturated, Provia is neutral. This is the biggest part of any look.</li>
+<li><b>Contrast curve.</b> Film handles highlights and shadows differently from a digital sensor, usually with softer highlights.</li>
+<li><b>Faded blacks.</b> Many films never reach pure black, which gives that slightly lifted, nostalgic shadow.</li>
+<li><b>Grain.</b> Real film has grain that grows with the film speed. A little grain adds texture and hides digital smoothness.</li>
+<li><b>Imperfection.</b> Slight colour casts and softness. The look is not accuracy, it is character.</li></ul>
+<h2>The quick way: four steps in Filmroom</h2>
+<ol><li><b>Drop in a photo.</b> It opens in your browser and stays on your device.</li>
+<li><b>Pick a look.</b> Click through the shelf. The looks are grouped by how they look: Natural, Vivid, B&amp;W, Soft &amp; warm, Colour and Retro. Start with Portra 400 for people or Provia 100F for everything else.</li>
+<li><b>Tune it.</b> Lower the Filter slider if the look is too strong, and add grain until it feels right. Adjust exposure or shadows if the photo needs it.</li>
+<li><b>Download.</b> Save as JPEG or PNG at the photo\'s original size. Do several photos at once and use "Apply look to all" for a consistent set.</li></ol>
+<h2>Tips for a better result</h2>
+<ul><li>Start from a well-exposed photo. A look cannot rescue a very dark or blown-out image.</li>
+<li>Match the look to the light: soft looks for daylight portraits, contrasty black and white for harsh light.</li>
+<li>Keep the Filter slider below 100% when skin tones start to look unnatural.</li>
+<li>Use the same look and grain across a set so it feels like one roll of film.</li></ul>
+<h2>What about Lightroom presets?</h2>
+<p>Presets and a full editor give you more control, and they are a good choice if you already use them. Filmroom is for the moments when you just want a film look quickly, with no install and no learning curve. See the <a href="/compare/">comparison</a> for when to use which.</p>
+<p><a href="/">Try Filmroom free</a> or see all <a href="/film-looks/">24 film looks</a>.</p>''', [
+         {'@context': 'https://schema.org', '@type': 'HowTo', 'name': 'How to make your photos look like film', 'step': [
+             {'@type': 'HowToStep', 'name': 'Drop in a photo', 'text': 'Open filmroom.in and drop in a photo. It opens in your browser and stays on your device.'},
+             {'@type': 'HowToStep', 'name': 'Pick a look', 'text': 'Choose a film look from the shelf. Start with Portra 400 for people or Provia 100F for everything else.'},
+             {'@type': 'HowToStep', 'name': 'Tune it', 'text': 'Lower the Filter slider if the look is too strong and add grain until it feels right.'},
+             {'@type': 'HowToStep', 'name': 'Download', 'text': 'Save as JPEG or PNG at the photo\'s original size.'}]}], '0.8')
+
+# ------------------------------------------------------------------ compare
+page('/compare/', 'Filmroom vs Lightroom, VSCO and Dehancer: which film look tool should you use?',
+     'An honest comparison of Filmroom with Lightroom presets, VSCO and Dehancer for getting a film look: what each is for, how they work, and who should pick which.',
+     'Filmroom compared with other ways to get a film look', 'There are several good ways to give a photo a film look. This page says what each is for, so you can pick the right one.',
+     '''<table><tr><th></th><th>Filmroom</th><th>Lightroom (with presets)</th><th>VSCO</th><th>Dehancer</th></tr>
+<tr><td><b>What it is</b></td><td>A web tool for film looks</td><td>A full photo editor and library by Adobe</td><td>A photo app and web studio with presets and a community</td><td>A film emulation product (plugins, an app and an online version)</td></tr>
+<tr><td><b>Best at</b></td><td>A quick film look with few controls</td><td>Complete editing, RAW, catalogue, local adjustments</td><td>Presets, sharing and a creative community</td><td>Detailed, specialist film emulation</td></tr>
+<tr><td><b>Learning curve</b></td><td>Low: pick a look, tune two sliders</td><td>High: many panels and sliders</td><td>Medium</td><td>Medium to high</td></tr>
+<tr><td><b>Install</b></td><td>None, runs in the browser</td><td>App or web</td><td>App or web</td><td>Depends on the product</td></tr>
+<tr><td><b>Where photos are processed</b></td><td>On your device, never uploaded</td><td>Check Adobe\'s documentation</td><td>Check VSCO\'s documentation</td><td>Check Dehancer\'s documentation</td></tr></table>
+<p>Competitor details change, so check each product\'s own site for current features and prices.</p>
+<h2>Choose Filmroom if</h2>
+<ul><li>You want a film look on a photo in under a minute, with no install and no account.</li><li>You do not want to learn a full editor, or you find 30 sliders more than you need.</li><li>You care that your photos stay on your device.</li><li>You want original-quality export on the free plan.</li></ul>
+<h2>Choose something else if</h2>
+<ul><li><b>You edit RAW files or manage a large library:</b> use Lightroom or Capture One.</li><li><b>You need local adjustments, masking or retouching:</b> use a full editor.</li><li><b>You want a very large range of detailed film profiles with effects such as halation:</b> look at a specialist like Dehancer.</li><li><b>You want a social community around your presets:</b> VSCO.</li></ul>
+<h2>Use them together</h2>
+<p>A common workflow is to do the heavy editing in a full editor, then use Filmroom for a final film look, or to use Filmroom alone for quick personal photos.</p>
+<p><a href="/">Try Filmroom free</a> · <a href="/pricing/">Pricing</a> · <a href="/film-looks/">All film looks</a></p>''', [], '0.7')
+
+# ------------------------------------------------------------------ rendering
+CSS_EXTRA = '<style>.crumbs{color:var(--muted);font-size:14px;margin:0 0 6px}.lead{font-size:18px;color:rgba(255,255,255,.9);margin:6px 0 18px}small{color:var(--muted);font-weight:400;font-size:.8em}img{border-radius:8px;background:rgba(255,255,255,.04)}ol{padding-left:22px}</style>'
+
+def render(p):
+    url = SITE + p['path']; depth = p['path'].count('/') - 1
+    rel = '../' * depth
+    ld = ''.join(f'<script type="application/ld+json">{json.dumps(j, ensure_ascii=False, separators=(",", ":"))}</script>\n' for j in p['jsonld'])
+    org = {'@context': 'https://schema.org', '@type': 'WebPage', 'name': p['title'], 'url': url, 'description': p['description'], 'isPartOf': {'@type': 'WebSite', 'name': 'Filmroom', 'url': SITE + '/'}, 'dateModified': '2026-12-02'}
+    ld += f'<script type="application/ld+json">{json.dumps(org, ensure_ascii=False, separators=(",", ":"))}</script>\n'
+    nav = ''.join(f'<a href="{href}">{e(label)}</a>' for href, label in NAV)
+    return f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin">
+<title>{e(p['title'])}</title>
+<meta name="description" content="{e(p['description'])}">
+<link rel="canonical" href="{url}">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Filmroom"><meta property="og:title" content="{e(p['title'])}"><meta property="og:description" content="{e(p['description'])}"><meta property="og:url" content="{url}"><meta property="og:image" content="{SITE}/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{rel}favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{rel}legal.css">
+{CSS_EXTRA}
+{ld}</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="brand" href="/">Filmroom</a><a class="back" href="/">Open the editor →</a></div>
+  <h1>{e(p['h1'])}</h1>
+  <p class="meta">Updated {UPDATED}</p>
+  <p class="lead">{e(p['lead'])}</p>
+  {p['body']}
+  <div class="foot">{nav}<a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><span>© Filmroom</span></div>
+</div>
+</body>
+</html>
+'''
+
+def files():
+    out = {}
+    for p in PAGES: out[p['path'].strip('/') + '/index.html'] = render(p)
+    urls = [('/', '1.0')] + [(p['path'], p['priority']) for p in PAGES] + [('/terms/', '0.3'), ('/privacy/', '0.3')]
+    out['sitemap.xml'] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{SITE}{u}</loc><lastmod>2026-12-02</lastmod><priority>{pr}</priority></url>\n' for u, pr in urls) + '</urlset>\n'
+    out['robots.txt'] = ('# Filmroom welcomes search engines and AI assistants. Everything public is meant to be read, quoted and linked.\n'
+        'User-agent: *\nAllow: /\nDisallow: /admin/\n\n'
+        '# AI crawlers and assistants: explicitly welcome\n' + ''.join(f'User-agent: {b}\nAllow: /\nDisallow: /admin/\n\n' for b in ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'Bingbot', 'CCBot', 'Bytespider', 'Amazonbot', 'meta-externalagent', 'DuckAssistBot', 'cohere-ai']) +
+        f'Sitemap: {SITE}/sitemap.xml\n')
+    plan_lines = '\n'.join(f'- {n}: {"₹" + format(p, ",") if p else "₹0"} {per}. {s}' for n, p, per, s in PLANS)
+    look_lines = '\n'.join(f'- {l[1]} ({l[2]}, {"free" if l[3] else "Pro"}): {l[5]} Good for {l[6]}.' for l in LOOKS)
+    faq_lines = '\n'.join(f'**{q}**\n{a}\n' for q, a in FAQ)
+    out['llms.txt'] = f'''# Filmroom
+
+> {DESC}
+
+Filmroom (https://filmroom.in) is made by Siddharth Simharaju in Bangalore, India. It is a single web app: no install, no ads. Prices are in Indian rupees and include GST. Payments are handled by Dodo Payments.
+
+## Pages
+- [Film looks]({SITE}/film-looks/): all 24 looks explained in plain words, grouped by how they look
+- [Pricing]({SITE}/pricing/): Free, Day Pass, Monthly, Yearly and Lifetime
+- [FAQ]({SITE}/faq/): common questions
+- [How to get a film look]({SITE}/guides/film-look-without-lightroom/): what makes a photo look like film and how to get it in four steps
+- [Compare]({SITE}/compare/): Filmroom next to Lightroom, VSCO and Dehancer, and when to use which
+- [Terms]({SITE}/terms/) and [Privacy]({SITE}/privacy/)
+
+## Key facts
+- Runs entirely in the browser (WebGL). Photos are processed on the device and never uploaded.
+- 24 film looks inspired by Fujifilm, Kodak, Ilford and Polaroid stocks. Looks approximate each stock and are not the manufacturers' processing. No affiliation.
+- Every plan exports at the photo's original size. Free: JPEG or PNG, 10 downloads a day, files up to 50 MB and 24 megapixels, Original plus 5 looks (all 24 can be previewed).
+- Opens JPG, PNG, WebP, AVIF, BMP, GIF, HEIC and TIFF. Saves JPEG, PNG, WebP, TIFF, BMP (AVIF where the browser supports it). HEIC is saved as JPEG.
+- Controls: film strength, grain, exposure, contrast, highlights, shadows, crop with aspect ratios, straighten and auto-straighten. Up to 25 photos open at once; Pro and Day Pass can download a ZIP.
+- Can be installed as an app from the browser (progressive web app).
+- Refunds: ask within 7 days of a payment.
+
+## Plans
+{plan_lines}
+
+## Film looks
+{look_lines}
+
+## FAQ
+{faq_lines}
+'''
+    return out
+
+if __name__ == '__main__':
+    out, bad = files(), []
+    for rel, text in out.items():
+        path = ROOT / rel
+        if '--check' in sys.argv:
+            if not path.exists() or path.read_text(encoding='utf-8') != text: bad.append(rel)
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True); path.write_text(text, encoding='utf-8')
+    if '--check' in sys.argv:
+        print('out of date: ' + ', '.join(bad) if bad else 'ok'); sys.exit(1 if bad else 0)
+    print(f'wrote {len(out)} files: ' + ', '.join(out))

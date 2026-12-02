@@ -1,7 +1,7 @@
 {
   "name": "Filmroom",
   "short_name": "Filmroom",
-  "description": "Give any photo the look of classic Fujifilm, Kodak and Ilford film. Everything runs on your device.",
+  "description": "Free online film filter. 24 looks inspired by Portra, Velvia and Tri-X, plus grain and crop. Everything runs on your device.",
   "id": "/",
   "start_url": "/?source=pwa",
   "scope": "/",

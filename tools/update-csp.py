@@ -24,7 +24,7 @@ GA_CONNECT = ' https://*.google-analytics.com https://*.analytics.google.com htt
 GA_IMG = ' https://*.google-analytics.com https://*.googletagmanager.com' if ga_on else ''
 
 # inline classic scripts only (no src, not a module)
-scripts = [m.group(1) for m in re.finditer(r'<script(?![^>]*\bsrc=)(?![^>]*type="module")[^>]*>(.*?)</script>', html, re.S)]
+scripts = [m.group(1) for m in re.finditer(r'<script(?![^>]*\bsrc=)(?![^>]*type="module")(?![^>]*type="application/ld\+json")[^>]*>(.*?)</script>', html, re.S)]   # data blocks (JSON-LD) are never executed, so they need no hash
 hashes = ' '.join("'sha256-%s'" % base64.b64encode(hashlib.sha256(s.encode('utf-8')).digest()).decode() for s in scripts)
 
 policy = "; ".join([

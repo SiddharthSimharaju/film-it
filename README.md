@@ -1,6 +1,8 @@
 # Filmroom
 
-Give any photo the look of classic Fujifilm, Kodak, Ilford and Polaroid film stocks, add grain, crop and straighten, then download it in the format you want. Everything runs in your browser, so your photos never leave your device.
+Filmroom is a free online film photo editor. Pick from 24 film looks inspired by classic stocks (Portra, Velvia, Tri-X and more), add grain, crop and straighten, and download at the photo's original quality. It runs in your browser, so your photos never leave your device.
+
+More: [film looks](https://filmroom.in/film-looks/) · [pricing](https://filmroom.in/pricing/) · [FAQ](https://filmroom.in/faq/) · [how to get a film look](https://filmroom.in/guides/film-look-without-lightroom/) · [comparison](https://filmroom.in/compare/)
 
 **[Open the app](https://filmroom.in)**
 

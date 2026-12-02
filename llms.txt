@@ -1,0 +1,105 @@
+# Filmroom
+
+> Filmroom is a free online film photo editor. Pick from 24 film looks inspired by classic stocks (Portra, Velvia, Tri-X and more), add grain, crop and straighten, and download at the photo's original quality. It runs in your browser, so your photos never leave your device.
+
+Filmroom (https://filmroom.in) is made by Siddharth Simharaju in Bangalore, India. It is a single web app: no install, no ads. Prices are in Indian rupees and include GST. Payments are handled by Dodo Payments.
+
+## Pages
+- [Film looks](https://filmroom.in/film-looks/): all 24 looks explained in plain words, grouped by how they look
+- [Pricing](https://filmroom.in/pricing/): Free, Day Pass, Monthly, Yearly and Lifetime
+- [FAQ](https://filmroom.in/faq/): common questions
+- [How to get a film look](https://filmroom.in/guides/film-look-without-lightroom/): what makes a photo look like film and how to get it in four steps
+- [Compare](https://filmroom.in/compare/): Filmroom next to Lightroom, VSCO and Dehancer, and when to use which
+- [Terms](https://filmroom.in/terms/) and [Privacy](https://filmroom.in/privacy/)
+
+## Key facts
+- Runs entirely in the browser (WebGL). Photos are processed on the device and never uploaded.
+- 24 film looks inspired by Fujifilm, Kodak, Ilford and Polaroid stocks. Looks approximate each stock and are not the manufacturers' processing. No affiliation.
+- Every plan exports at the photo's original size. Free: JPEG or PNG, 10 downloads a day, files up to 50 MB and 24 megapixels, Original plus 5 looks (all 24 can be previewed).
+- Opens JPG, PNG, WebP, AVIF, BMP, GIF, HEIC and TIFF. Saves JPEG, PNG, WebP, TIFF, BMP (AVIF where the browser supports it). HEIC is saved as JPEG.
+- Controls: film strength, grain, exposure, contrast, highlights, shadows, crop with aspect ratios, straighten and auto-straighten. Up to 25 photos open at once; Pro and Day Pass can download a ZIP.
+- Can be installed as an app from the browser (progressive web app).
+- Refunds: ask within 7 days of a payment.
+
+## Plans
+- Free: ₹0 forever. Original plus 5 film looks (preview all 24), original-quality export as JPEG or PNG, 25 photos open at once, files up to 50 MB and 24 megapixels, 10 downloads a day, crop, straighten and adjustments.
+- Day Pass: ₹79 for 24 hours. Everything in Pro for 24 hours from payment: all 24 looks, every format, unlimited downloads, ZIP download. One payment, no renewal.
+- Pro Monthly: ₹149 per month. All 24 film looks, JPEG, PNG, WebP, TIFF and BMP, files up to 60 MB and 60 megapixels, unlimited downloads, Download all as ZIP (up to 25 photos). Cancel any time.
+- Pro Yearly: ₹1,499 per year. Everything in Monthly with files up to 100 MB and 100 megapixels. Works out to about ₹125 a month.
+- Lifetime: ₹3,499 once. Everything in Pro, files up to 150 MB and 120 megapixels, one payment for as long as Filmroom offers Pro.
+
+## Film looks
+- Reala 100 (Natural, free): Natural, true-to-life colour with gentle contrast. A colour negative look that keeps skin tones honest. Good for everyday photos, portraits, travel.
+- Provia 100F (Natural, free): Neutral, accurate colour from a slide film, with a touch more contrast than the original. Good for all-round use, landscapes, product shots.
+- Velvia 50 (Vivid, free): Very saturated, punchy colour with strong contrast. Greens and reds really pop. Good for landscapes, nature, bold colour.
+- Superia 400 (Vivid, free): A consumer colour negative look: punchy, a little cool in the shadows, with lively greens. Good for street, snapshots, everyday colour.
+- Acros 100 (B&W, free): Smooth black and white with fine tonal gradation and clean contrast. Good for architecture, portraits, quiet scenes.
+- Pro 400H (Soft & warm, Pro): Soft, pastel colour with airy highlights and gentle greens. Good for weddings, portraits, bright light.
+- Portra 160 (Soft & warm, Pro): The softest Portra: low contrast, muted pastels, flattering skin tones. Good for portraits, fashion, soft daylight.
+- Portra 400 (Soft & warm, Pro): Soft contrast, warm natural skin tones and gentle colour. The classic portrait film look. Good for portraits, lifestyle, mixed light.
+- Portra 800 (Soft & warm, Pro): Portra warmth with a little more contrast and punch, made for low light. Good for evenings, indoor, golden hour.
+- FP-100C (Soft & warm, Pro): Instant-film colour: soft, warm and a bit faded, like a peel-apart print. Good for nostalgic portraits, details.
+- Polaroid 690 (Soft & warm, Pro): The instant-camera look: lifted blacks, warm tones and a dreamy softness. Good for friends, parties, nostalgia.
+- Sensia 100 (Colour, Pro): Balanced consumer slide colour with a lively but controlled finish. Good for travel, general colour.
+- Provia 400X (Colour, Pro): Neutral slide colour for a faster film, with a little more contrast and grain than Provia 100F. Good for overcast days, action, low light.
+- X-Tra 800 (Colour, Pro): High-speed consumer film: warm, grainy and a little rough around the edges. Good for night street, casual snaps.
+- Astia 100F (Colour, Pro): Gentle slide film with soft contrast and flattering skin tones. Good for portraits, fashion, soft light.
+- Ektar 100 (Colour, Pro): Very fine grain and rich, saturated colour from a colour negative. Good for landscapes, architecture, travel.
+- Ektachrome 100 (Colour, Pro): Clean, slightly cool slide colour with crisp contrast. Good for product, sky and water, clean colour.
+- Kodachrome 64 (Colour, Pro): The legendary slide look: rich warm reds and yellows with deep contrast. Good for street, vintage mood, warm light.
+- FP-100C Neg (Retro, Pro): Faded and warm with lifted blacks and soft contrast, a vintage print feel. Good for retro moods, memories.
+- Superia XPRO (Retro, Pro): A cross-processed look: bold colour shifts toward green and cyan with high contrast. Good for creative, edgy, experimental.
+- Tri-X 400 (B&W, Pro): Classic gritty black and white: strong contrast and visible grain. Good for street, reportage, drama.
+- HP5 Plus 400 (B&W, Pro): Flexible black and white with moderate contrast and a gentle grain. Good for street, portraits, general B&W.
+- T-Max 100 (B&W, Pro): Fine-grained, sharp black and white with modern, clean tones. Good for architecture, studio, detail.
+- T-Max 400 (B&W, Pro): Clean black and white with a little more contrast and grain than T-Max 100. Good for everyday B&W, low light.
+
+## FAQ
+**What is Filmroom?**
+Filmroom is a free online film photo editor. You drop in a photo, pick one of 24 film looks inspired by classic stocks such as Portra, Velvia and Tri-X, add grain, crop and straighten, and download it. It runs in your browser and there is nothing to install.
+
+**Is Filmroom free?**
+Yes. The Free plan includes Original and 5 film looks, original-quality export as JPEG or PNG, and 10 downloads a day. You can preview all 24 looks for free. Pro plans unlock all 24 looks, more formats and unlimited downloads.
+
+**Do my photos get uploaded?**
+No. Filmroom edits your photos inside your browser using your device's graphics chip. Your photos are never sent to our servers or anyone else's.
+
+**Does the free plan lower the quality of my photo?**
+No. Every plan exports at the photo's original size. Free does not shrink or watermark your photo.
+
+**How much does Filmroom Pro cost?**
+Day Pass ₹79 for 24 hours, Pro Monthly ₹149 a month, Pro Yearly ₹1,499 a year (about ₹125 a month) and Lifetime ₹3,499 once. All prices include GST.
+
+**What is the Day Pass?**
+A one-payment plan for ₹79 that gives you everything in Pro for 24 hours from the time you pay. It does not renew, so there is nothing to cancel.
+
+**Which film looks are included for free?**
+Original plus Reala 100, Provia 100F, Velvia 50, Superia 400 and Acros 100. The other 19 looks are Pro, and you can still preview them on your photo.
+
+**Which file types can I open and save?**
+You can open JPG, PNG, WebP, AVIF, BMP, GIF, HEIC and TIFF. You can save as the original format, PNG, JPEG, WebP, TIFF or BMP (and AVIF where your browser can write it). Browsers cannot write HEIC, so HEIC photos are saved as JPEG. Free saves JPEG or PNG.
+
+**Can I edit many photos at once?**
+Yes. You can open up to 25 photos at once. Each keeps its own look, grain, adjustments and crop. "Apply look to all" copies one photo's look to the rest, and Pro or a Day Pass can download everything as one ZIP.
+
+**Does it work on my phone?**
+Yes. Filmroom works in the browser on iPhone, Android and desktop. You can also add it to your home screen as an app from the "Install app" link.
+
+**What can I adjust besides the film look?**
+Film strength from 0 to 100%, grain, exposure, contrast, highlights and shadows, plus crop with aspect-ratio presets, a straighten slider and an auto-straighten button.
+
+**Is Filmroom a replacement for Lightroom?**
+No. Lightroom is a full photo editor and library. Filmroom is a focused tool for one job: giving a photo a film look quickly, without learning dozens of sliders. Many people use both.
+
+**Are these the real film stocks?**
+They are looks sampled from real film stocks and they approximate each film's character. They are not the manufacturers' own processing, and Filmroom is not affiliated with Fujifilm, Kodak, Ilford or Polaroid.
+
+**Do I need an account?**
+No, you can edit and save on the Free plan without one. You sign in with Google only to buy a plan or to keep your plan across devices.
+
+**How do refunds and cancelling work?**
+You can ask for a refund within 7 days of a payment. Monthly and Yearly renew until you cancel, and you keep the plan until the end of what you paid for. The Day Pass and Lifetime are one-time payments.
+
+**Who makes Filmroom?**
+Filmroom is a small independent project made by Siddharth Simharaju in Bangalore, India, built with Claude Code.
+
