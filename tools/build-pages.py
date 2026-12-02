@@ -22,11 +22,11 @@ DESC = ("Filmroom is a free online film photo editor. Pick from 24 film looks in
         "and download at the photo's original quality. It runs in your browser, so your photos never leave your device.")
 
 PLANS = [  # name, price (INR incl. GST), per, summary
-    ('Free', 0, 'forever', 'Original plus 5 film looks (preview all 24), original-quality export as JPEG or PNG, 25 photos open at once, files up to 50 MB and 24 megapixels, 10 downloads a day, crop, straighten and adjustments.'),
+    ('Free', 0, 'forever', 'Original plus 5 film looks (preview all 24), original-quality export as JPEG or PNG with no watermark, 25 photos open at once, files up to 50 MB and 24 megapixels, 10 downloads a day, crop, straighten and adjustments.'),
     ('Day Pass', 79, 'for 24 hours', 'Everything in Pro for 24 hours from payment: all 24 looks, every format, unlimited downloads, ZIP download. One payment, no renewal.'),
     ('Pro Monthly', 149, 'per month', 'All 24 film looks, JPEG, PNG, WebP, TIFF and BMP, files up to 60 MB and 60 megapixels, unlimited downloads, Download all as ZIP (up to 25 photos). Cancel any time.'),
-    ('Pro Yearly', 1499, 'per year', 'Everything in Monthly with files up to 100 MB and 100 megapixels. Works out to about ₹125 a month.'),
-    ('Lifetime', 3499, 'once', 'Everything in Pro, files up to 150 MB and 120 megapixels, one payment for as long as Filmroom offers Pro.'),
+    ('Pro Yearly', 1499, 'per year', 'Everything in Monthly (all 24 looks, JPEG, PNG, WebP, TIFF and BMP, unlimited downloads, Download all as ZIP up to 25 photos) with files up to 100 MB and 100 megapixels. Works out to about ₹125 a month. Renews every year until you cancel.'),
+    ('Lifetime', 3499, 'once', 'Everything in Monthly (all 24 looks, every format, unlimited downloads, ZIP up to 25 photos) with files up to 150 MB and 120 megapixels. One payment for as long as Filmroom offers Pro. If Filmroom ever stops offering it, you get at least 60 days\' notice (see the Terms).'),
 ]
 
 # id, name, group, free?, brand, what it looks like, good for
@@ -159,7 +159,7 @@ FAQ = [
  ('Which file types can I open and save?', 'You can open JPG, PNG, WebP, AVIF, BMP, GIF, HEIC and TIFF. You can save as the original format, PNG, JPEG, WebP, TIFF or BMP (and AVIF where your browser can write it). Browsers cannot write HEIC, so HEIC photos are saved as JPEG. Free saves JPEG or PNG.'),
  ('Can I edit many photos at once?', 'Yes. You can open up to 25 photos at once. Each keeps its own look, grain, adjustments and crop. "Apply look to all" copies one photo\'s look to the rest, and Pro or a Day Pass can download everything as one ZIP.'),
  ('Does it work on my phone?', 'Yes. Filmroom works in the browser on iPhone, Android and desktop. You can also add it to your home screen as an app from the "Install app" link.'),
- ('What can I adjust besides the film look?', 'Film strength from 0 to 100%, grain, exposure, contrast, highlights and shadows, plus crop with aspect-ratio presets, a straighten slider and an auto-straighten button.'),
+ ('What can I adjust besides the film look?', 'The Filter slider (how strong the film look is, from 0 to 100%), grain, exposure, contrast, highlights and shadows, plus crop with aspect-ratio presets, a straighten slider and an auto-straighten button.'),
  ('Is Filmroom a replacement for Lightroom?', 'No. Lightroom is a full photo editor and library. Filmroom is a focused tool for one job: giving a photo a film look quickly, without learning dozens of sliders. Many people use both.'),
  ('Are these the real film stocks?', 'They are looks sampled from real film stocks and they approximate each film\'s character. They are not the manufacturers\' own processing, and Filmroom is not affiliated with Fujifilm, Kodak, Ilford or Polaroid.'),
  ('Do I need an account?', 'No, you can edit and save on the Free plan without one. You sign in with Google only to buy a plan or to keep your plan across devices.'),
@@ -228,7 +228,7 @@ page('/guides/film-look-without-lightroom/', 'How to make your photos look like 
 <h2>The quick way: four steps in Filmroom</h2>
 <ol><li><b>Drop in a photo.</b> It opens in your browser and stays on your device.</li>
 <li><b>Pick a look.</b> Click through the shelf. The looks are grouped by how they look: Natural, Vivid, B&amp;W, Soft &amp; warm, Colour and Retro. Start with Portra 400 for people or Provia 100F for everything else.</li>
-<li><b>Tune it.</b> Lower the Filter slider if the look is too strong, and add grain until it feels right. Adjust exposure or shadows if the photo needs it.</li>
+<li><b>Tune it.</b> Lower the Filter slider (it sets how strong the look is) if the look is too strong, and add grain until it feels right. Adjust exposure or shadows if the photo needs it.</li>
 <li><b>Download.</b> Save as JPEG or PNG at the photo\'s original size. Do several photos at once and use "Apply look to all" for a consistent set.</li></ol>
 <h2>Tips for a better result</h2>
 <ul><li>Start from a well-exposed photo. A look cannot rescue a very dark or blown-out image.</li>
@@ -401,7 +401,7 @@ Filmroom (https://filmroom.in) is made by Siddharth Simharaju in Bangalore, Indi
 - 24 film looks inspired by Fujifilm, Kodak, Ilford and Polaroid stocks. Looks approximate each stock and are not the manufacturers' processing. No affiliation.
 - Every plan exports at the photo's original size. Free: JPEG or PNG, 10 downloads a day, files up to 50 MB and 24 megapixels, Original plus 5 looks (all 24 can be previewed).
 - Opens JPG, PNG, WebP, AVIF, BMP, GIF, HEIC and TIFF. Saves JPEG, PNG, WebP, TIFF, BMP (AVIF where the browser supports it). HEIC is saved as JPEG.
-- Controls: film strength, grain, exposure, contrast, highlights, shadows, crop with aspect ratios, straighten and auto-straighten. Up to 25 photos open at once; Pro and Day Pass can download a ZIP.
+- Controls: the Filter slider (how strong the film look is, 0 to 100%), grain, exposure, contrast, highlights, shadows, crop with aspect ratios, straighten and auto-straighten. Exports carry no watermark on any plan. Up to 25 photos open at once; Pro and Day Pass can download a ZIP.
 - Can be installed as an app from the browser (progressive web app).
 - Refunds: ask within 7 days of a payment.
 - Origin: made by one person, Siddharth Simharaju, in Bangalore. First version written on 22 November 2026, designed and built with Claude Code. Early testers shaped it: looks grouped by how they look, and the Day Pass, both came from tester feedback. Story: https://filmroom.in/film-looks/#about
