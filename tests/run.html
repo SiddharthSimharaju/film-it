@@ -262,6 +262,20 @@ const hash = async (algo, buf) => btoa(String.fromCharCode(...new Uint8Array(awa
   await check('DAY-2', 'Day Pass: someone who already has a subscription is not offered one (the plans screen has no Day Pass rectangle)', async () => {
     win.openPlans(); await sleep(500); const none = !$$('.daypass'); closeAll(); return { pass: none, detail: `no Day Pass rectangle for a subscriber: ${none}` };
   });
+  await check('BA-1', 'Download menu: choosing Before & after saves ONE image with the original on the left and the edit on the right (twice as wide, same height, named -before-after), the screen goes back to the edited view, and plain Download is unchanged once Edited photo is picked again', async () => {
+    lookBtn('ORIG').click(); await sleep(200); await upload([await png(200, 100, 'ba.png')]); await sleep(400); lookBtn('VELV').click(); await sleep(600);
+    $$('#dlcaret').click(); await sleep(150); const rows = $all('#dlmenu .mi[data-l]').map(b => b.dataset.l).join(',');
+    $$('#dlmenu .mi[data-l=ba]').click(); await sleep(200); const chip = $$('#dlfmt').textContent; $$('#dlcaret').click(); await sleep(100);
+    const n0 = win.__dl.length; await download(); const d = win.__dl[win.__dl.length - 1];
+    const bmp = await createImageBitmap(await (await fetch(d.href)).blob()); const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; const x = c.getContext('2d'); x.drawImage(bmp, 0, 0);
+    const px = (X, Y) => Array.from(x.getImageData(X, Y, 1, 1).data.slice(0, 3));
+    const left = px(10, 10), right = px(bmp.width - 11, 10), origCol = [0xc8, 0x5a, 0x28];
+    const leftIsOriginal = left.every((v, i) => Math.abs(v - origCol[i]) <= 3), rightChanged = right.some((v, i) => Math.abs(v - origCol[i]) > 6);
+    const stillAfter = !win.before; $$('#dlcaret').click(); await sleep(150); $$('#dlmenu .mi[data-l=single]').click(); await sleep(150); $$('#dlcaret').click(); await sleep(100);
+    await download(); const d2 = win.__dl[win.__dl.length - 1]; const one = await createImageBitmap(await (await fetch(d2.href)).blob());
+    const ok = win.__dl.length === n0 + 2 && rows === 'single,ba' && /B\/A/.test(chip) && /-before-after\.png$/.test(d.name) && bmp.width >= 400 && bmp.width <= 410 && bmp.height === 100 && leftIsOriginal && rightChanged && stillAfter && one.width === 200 && !/before-after/.test(d2.name);
+    closeAll(); return { pass: ok, detail: `rows ${rows}; button "${chip}"; ${d.name} ${bmp.width}x${bmp.height}; left ${left} right ${right}; screen back to edit ${stillAfter}; single ${d2.name} ${one.width}px` };
+  });
   await check('PAY-4', 'A Yearly subscriber can schedule a switch to Monthly (nothing charged now), see it pending, and undo it', async () => {
     win.openPlans(); await until(() => $$('[data-switch=monthly]'), 2000); $$('[data-switch=monthly]').click(); await until(() => $$('#pay'), 4000);
     const free = /Nothing to pay today/.test($$('.sheet').textContent); $$('#pay').click();
