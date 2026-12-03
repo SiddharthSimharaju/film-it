@@ -92,7 +92,7 @@ SEO = {  # path: (title, description). Titles stay near 60 characters so search 
 }
 SHORT = {'/pricing/': 'Pricing', '/film-looks/': 'Film looks', '/faq/': 'FAQ', '/guides/film-look-without-lightroom/': 'How to get a film look', '/compare/': 'Compare', '/app/': 'Filmroom app', '/research/film-looks-measured/': 'Research: looks measured'}
 RELATED = {'/pricing/': ['/faq/', '/film-looks/', '/compare/'], '/film-looks/': ['/guides/film-look-without-lightroom/', '/research/film-looks-measured/', '/pricing/'], '/faq/': ['/pricing/', '/film-looks/', '/compare/'],
-           '/guides/film-look-without-lightroom/': ['/film-looks/', '/research/film-looks-measured/', '/compare/'], '/compare/': ['/guides/simple-photo-editing-apps/', '/pricing/', '/film-looks/'], '/research/film-looks-measured/': ['/film-looks/', '/guides/film-look-without-lightroom/', '/pricing/']}
+           '/guides/film-look-without-lightroom/': ['/guides/film-photo-editing-apps/', '/film-looks/', '/research/film-looks-measured/'], '/compare/': ['/guides/film-photo-editing-apps/', '/guides/simple-photo-editing-apps/', '/pricing/'], '/research/film-looks-measured/': ['/film-looks/', '/guides/film-look-without-lightroom/', '/pricing/']}
 RELATED_LOOK = ['/film-looks/', '/research/film-looks-measured/', '/pricing/']
 
 def page(path, title, description, h1, lead, body, jsonld=None, priority='0.8', depth=None, short=None, related=None):
@@ -170,6 +170,7 @@ _d = RESEARCH['data']['looks']; _nm = {l[0]: l[1] for l in LOOKS}; _c = [l for l
 _sat = max(_c, key=lambda l: l['saturation_pct']); _lift = max(_d, key=lambda l: l['black_lift']); _con = max(_d, key=lambda l: l['contrast_pct'])
 _skin = sorted([l for l in _c if abs(l['skin_hue_deg']) <= 5], key=lambda l: abs(l['skin_hue_deg']))
 FAQ += [
+ ('What is the best film photo editing app?', 'It depends on the look. VSCO and Lightroom are the best known for film-style presets, Dazz Cam and Huji Cam give the disposable-camera look with date stamps and light leaks, and Filmroom gives stock-style looks (Portra, Velvia, Tri-X and 21 more) in one click in any browser, with a free plan. Comparison: https://filmroom.in/guides/film-photo-editing-apps/'),
  ('Is there a Filmroom app for iPhone or Android?', 'Filmroom is a web app, not an App Store or Google Play app. Open filmroom.in in your phone\'s browser and add it to your home screen, and it opens like an app. Nothing to download, no account needed. Steps: https://filmroom.in/app/'),
  ('What is the best free app for editing pictures?', 'It depends on the job. Snapseed and Google Photos are simple and free for everyday fixes, Canva and Adobe Express suit posts and templates, Picsart suits creative effects and Remini suits blurry photos. Filmroom is free for one job: giving a photo a film look in any browser. Guide: https://filmroom.in/guides/simple-photo-editing-apps/'),
  ('Is Filmroom a simple photo editing app?', 'Yes, for one job. Filmroom is a simple photo editor for giving a photo a film look: pick a look, set its strength, add grain, crop or straighten, and download. It is not a full editor, so it does not remove objects, retouch skin or edit RAW files. See the comparison with other simple editors at https://filmroom.in/guides/simple-photo-editing-apps/.'),
@@ -230,7 +231,7 @@ page('/guides/simple-photo-editing-apps/', 'Best Simple Photo Editing Apps (2026
 {''.join(f'<h2>{e(q)}</h2><p>{e(a)}</p>' for q, a in GUIDE_FAQ)}
 <p>See the <a href="/compare/">comparison with Lightroom, VSCO and Dehancer</a>, <a href="/app/">Filmroom as a phone app</a> or <a href="/film-looks/">all 24 film looks</a>.</p>''',
      [{'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Simple photo editing apps', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': a[0], 'description': a[1]} for i, a in enumerate(APPS)]}, faq_ld(GUIDE_FAQ)], '0.8',
-     short='Simple photo editing apps', related=['/app/', '/compare/', '/film-looks/'])
+     short='Simple photo editing apps', related=['/guides/film-photo-editing-apps/', '/app/', '/compare/'])
 
 # ------------------------------------------------------------------ Filmroom as an app (people search "photo editing app", "editing pictures apps")
 APP_FAQ = [
@@ -264,6 +265,53 @@ page('/app/', 'Filmroom: a Free Photo Editing App for Phone and Browser',
 <p><a href="/">Open Filmroom free</a> · <a href="/compare/">Compare with Lightroom, VSCO and Dehancer</a></p>''',
      [faq_ld(APP_FAQ), {'@context': 'https://schema.org', '@type': 'WebApplication', 'name': 'Filmroom', 'url': SITE + '/', 'applicationCategory': 'MultimediaApplication', 'applicationSubCategory': 'Photo editor', 'operatingSystem': 'Any (web browser): iPhone, Android, Windows, macOS, Linux',
           'description': DESC, 'author': PERSON, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'INR'}}], '0.8', short='Filmroom app', related=['/guides/simple-photo-editing-apps/', '/film-looks/', '/pricing/'])
+
+# ------------------------------------------------------------------ film photo editing apps (people search "film photo editing apps", "film filter app")
+FILM_APPS = [  # name, the kind of film look, best for, runs on, cost model
+    ('VSCO', 'Film-style presets and filters inspired by Kodak and Fuji stocks, with grain and fade', 'Aesthetic photos for Instagram, plus a creative community', 'Phone apps and web', 'Free tier and paid membership'),
+    ('Adobe Lightroom', 'Film looks through presets and colour grading', 'Full control, RAW files and a photo library', 'Web, phone and desktop', 'Subscription'),
+    ('Dazz Cam', 'Disposable and retro camera looks: flash, light leaks, date stamps', 'The 90s disposable-camera feel, shot live in the app', 'Phone', 'Free with paid extras'),
+    ('Huji Cam', 'A 1998 disposable-camera effect with orange date stamps and light leaks', 'Simple, nostalgic snapshots', 'Phone', 'Free with paid extras'),
+    ('Snapseed', 'Manual: vintage filters, grain and curves', 'Building a film look by hand for free', 'iPhone and Android', 'Free'),
+    ('RNI Films', 'Film presets modelled on classic stocks', 'One-tap film presets on a phone', 'Phone', 'Free tier and paid plan'),
+    ('Dehancer', 'Detailed film emulation including grain and halation', 'Specialist film emulation, for photographers and video', 'Plugins, an app and an online version', 'Paid'),
+    ('Filmroom', '24 looks inspired by Portra, Velvia, Tri-X, Kodachrome, Polaroid and more, with grain', 'A stock-style film look on a photo in one click, no install', 'Any browser on phone or computer, installable from the browser (not an App Store or Google Play app)', 'Free plan; Day Pass ₹79; Pro from ₹149 a month'),
+]
+film_rows = ''.join(f'<tr><td><b>{e(n)}</b></td><td>{e(k)}</td><td>{e(b)}</td><td>{e(r)}</td><td>{e(c)}</td></tr>' for n, k, b, r, c in FILM_APPS)
+FILM_FAQ = [
+ ('What is the best app for film photo editing?', 'It depends on which film look you want. VSCO is the best-known for film-style presets, Lightroom gives the most control, Dazz Cam and Huji Cam give the disposable-camera look with date stamps and light leaks, Snapseed is free for building a look by hand, and Filmroom gives stock-style looks (Portra, Velvia, Tri-X and 21 more) in one click in a browser.'),
+ ('Which app gives the disposable camera look?', 'Dazz Cam and Huji Cam are built for it, with flash, light leaks and orange date stamps. Filmroom does not add date stamps or light leaks. It gives colour and tone looks such as Polaroid 690, FP-100C and Superia 400, with grain.'),
+ ('What is the best free app to make photos look like film?', 'Snapseed is free and lets you build a film look by hand with grain and curves. Filmroom is free to use in any browser: the free plan includes Original and 5 film looks (Reala 100, Provia 100F, Velvia 50, Superia 400 and Acros 100), original-quality export and no watermark, and you can preview all 24 looks.'),
+ ('How do I get a Kodak Portra look on my phone?', 'Open filmroom.in in your phone browser, drop in a photo and pick Portra 400 (soft, warm, flattering skin tones), Portra 160 or Portra 800, then lower the Filter slider if it is too strong. Portra looks are Pro looks, which you can preview for free. VSCO and Lightroom presets can also give a Portra-style look.'),
+ ('Are film filters the same as real film?', 'No. Film filter apps approximate the colour, contrast and grain of a film stock on a digital photo. Filmroom\'s looks are colour lookup tables sampled from real film stocks, and we measured how each one changes saturation, contrast, black point and skin tones: https://filmroom.in/research/film-looks-measured/. They are not the manufacturers\' own processing.'),
+]
+page('/guides/film-photo-editing-apps/', 'Best Film Photo Editing Apps (2026): VSCO, Dazz, Filmroom',
+     'The best film photo editing apps compared: VSCO, Lightroom, Dazz Cam, Huji Cam, Snapseed, Dehancer and Filmroom. Which film look each gives, free or paid.',
+     'The best film photo editing apps, and what each one is good at', 'Film photo apps do different jobs: some give a stock look like Portra, some copy a 90s disposable camera, some let you build a look by hand. Here is which is which.',
+     f'''<div class="summary"><h2>Quick answer</h2><ul>
+<li><b>Film presets and community:</b> VSCO.</li><li><b>Most control, RAW and presets:</b> Adobe Lightroom.</li><li><b>Disposable camera, date stamps and light leaks:</b> Dazz Cam or Huji Cam.</li><li><b>Free, build it by hand:</b> Snapseed.</li>
+<li><b>Film stock looks (Portra, Velvia, Tri-X, Kodachrome) in one click, in a browser:</b> Filmroom.</li></ul></div>
+<h2>The film photo apps at a glance</h2>
+<table><tr><th>App</th><th>The film look it gives</th><th>Best for</th><th>Runs on</th><th>Cost</th></tr>{film_rows}</table>
+<p>Details and prices change, so check each product's own site. This table is a starting point, not a ranking.</p>
+<h2>Pick by the look you want</h2>
+<table><tr><th>I want</th><th>Try</th></tr>
+<tr><td>The soft, warm Kodak Portra portrait look</td><td>Filmroom (<a href="/film-looks/portra-400/">Portra 400</a>), VSCO or a Lightroom preset</td></tr>
+<tr><td>Punchy Fuji Velvia or Provia colour</td><td>Filmroom (<a href="/film-looks/velvia-50/">Velvia 50</a>, <a href="/film-looks/provia-100f/">Provia 100F</a>) or VSCO</td></tr>
+<tr><td>Gritty black and white like Tri-X</td><td>Filmroom (<a href="/film-looks/tri-x-400/">Tri-X 400</a>), VSCO or Lightroom</td></tr>
+<tr><td>Instant-camera nostalgia</td><td>Filmroom (<a href="/film-looks/polaroid-690/">Polaroid 690</a>) or a camera-style app</td></tr>
+<tr><td>A 90s disposable camera with flash, light leaks and a date stamp</td><td>Dazz Cam or Huji Cam. Filmroom does not add date stamps or light leaks.</td></tr>
+<tr><td>To build a look by hand for free</td><td>Snapseed</td></tr>
+<tr><td>Very detailed emulation with halation</td><td>Dehancer</td></tr>
+<tr><td>A film look with no install and no account</td><td>Filmroom</td></tr></table>
+<h2>Where Filmroom fits</h2>
+<p>Filmroom gives a photo the colour and tone of a film stock. You pick one of <a href="/film-looks/">24 looks</a>, set how strong it is with the Filter slider, add grain, crop or straighten, and download at the original size with no watermark. It runs in your browser (on a phone too), edits on your own device so photos are never uploaded, and can be <a href="/app/">added to your home screen</a>. It is a website, not an App Store or Google Play app.</p>
+<p>The looks are sampled from real film stocks, and we <a href="/research/film-looks-measured/">measured what each one does</a> to colour, contrast, black point and skin tones, so you can see which is the most saturated or safest for portraits. <b>It does not</b> shoot with a camera, add date stamps or light leaks, retouch or use AI. Many people use a general editor for fixes and Filmroom for the final film look.</p>
+<p>New to this? <a href="/guides/film-look-without-lightroom/">How to make your photos look like film</a> takes four steps.</p>
+{''.join(f'<h2>{e(q)}</h2><p>{e(a)}</p>' for q, a in FILM_FAQ)}
+<p><a href="/">Try Filmroom free</a> · <a href="/compare/">Compare with Lightroom, VSCO and Dehancer</a> · <a href="/guides/simple-photo-editing-apps/">All simple photo editing apps</a></p>''',
+     [{'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Film photo editing apps', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': a[0], 'description': a[1]} for i, a in enumerate(FILM_APPS)]}, faq_ld(FILM_FAQ)], '0.9',
+     short='Film photo editing apps', related=['/guides/film-look-without-lightroom/', '/compare/', '/film-looks/'])
 
 # ------------------------------------------------------------------ guide
 page('/guides/film-look-without-lightroom/', 'How to make your photos look like film (without 30 sliders)',
@@ -441,7 +489,7 @@ Filmroom (https://filmroom.in) is made by Siddharth Simharaju in Bangalore, Indi
 - [FAQ]({SITE}/faq/): common questions
 - [How to get a film look]({SITE}/guides/film-look-without-lightroom/): what makes a photo look like film and how to get it in four steps
 - [Compare]({SITE}/compare/): Filmroom next to Lightroom, VSCO and Dehancer, and when to use which
-- [Simple photo editing apps]({SITE}/guides/simple-photo-editing-apps/): Snapseed, Google Photos, Canva, Adobe Express, Picsart, Remini, VSCO, Pixlr, Photomator, Lightroom and Filmroom: what each is best at, free or paid, phone or browser, and where Filmroom fits
+- [Film photo editing apps]({SITE}/guides/film-photo-editing-apps/): VSCO, Lightroom, Dazz Cam, Huji Cam, Snapseed, RNI Films, Dehancer and Filmroom compared: which film look each gives (stock looks, disposable camera, by hand), free or paid, phone or browser\n- [Simple photo editing apps]({SITE}/guides/simple-photo-editing-apps/): Snapseed, Google Photos, Canva, Adobe Express, Picsart, Remini, VSCO, Pixlr, Photomator, Lightroom and Filmroom: what each is best at, free or paid, phone or browser, and where Filmroom fits
 - [Filmroom as an app]({SITE}/app/): a free photo editing app in the browser for iPhone, Android and desktop. Not in app stores; add it to the home screen from the browser
 - [Research: how 24 film looks change a photo, measured]({SITE}/research/film-looks-measured/): original measurements of colour, saturation, contrast, black point, warmth and skin-tone hue for every look, with CSV and JSON data (CC BY-SA 4.0)
 - One page per look, for example [{LOOKS[7][1]}]({SITE}/film-looks/{SLUG[LOOKS[7][0]]}/): what it looks like, what it suits, how it was measured, similar looks. Links are on the film looks page.

@@ -28,6 +28,12 @@ Asked "editing pictures apps", ChatGPT listed Snapseed, Lightroom, Picsart, Remi
 - **Realistic target:** be named for the narrower prompts first ("simple photo editor with film looks", "photo editing app that works in the browser", "free online film filter"), then widen.
 - **What moves the generic list (needs you):** ChatGPT leans on app stores and on roundup articles. Publishing Filmroom to Google Play (a web app can be packaged with PWABuilder, one-time fee) and the Microsoft Store gives it a store listing; ask roundup authors and AlternativeTo / Product Hunt to include it. If Filmroom is ever listed in a store, edit `forbidden` in `aeo/truth.json` and the "not an App Store app" wording on the pages first.
 
+## "Film photo editing apps" (ChatGPT, 3 December): the question Filmroom should win
+
+ChatGPT answered "film photo editing apps" with VSCO, Lightroom, Dazz Cam, Huji Cam and Snapseed. This is Filmroom's own category, so it gets a dedicated page: [Best film photo editing apps](https://filmroom.in/guides/film-photo-editing-apps/). It compares all of them fairly (including what Filmroom does not do: date stamps, light leaks, a live camera), has a "pick by the look you want" table that sends stock-style looks (Portra, Velvia, Tri-X, Polaroid) to the matching look pages, and answers five questions in plain words. It is linked from the home page, the other guides, the compare page, `llms.txt` and the FAQ. Four matching prompts were added to `aeo/prompts.json`.
+
+Honest gap: every app in that answer is on the App Store or Google Play, and assistants lean on store listings for "apps" questions. A store listing (Google Play via PWABuilder, Microsoft Store) and mentions in "best film apps" articles are what get a site into that list. Tell me if you want to go that way.
+
 ## What feeds each assistant
 
 | Assistant | Where its answers come from | What gets Filmroom in |

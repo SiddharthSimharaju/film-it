@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const LOOK_SLUGS = JSON.parse(fs.readFileSync(path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), 'research/film-looks-measured/data.json'), 'utf8')).looks.map(l => l.lut);
-const PAGES = ['film-looks', 'pricing', 'faq', 'guides/film-look-without-lightroom', 'compare', 'guides/simple-photo-editing-apps', 'app', 'research/film-looks-measured', ...LOOK_SLUGS.map(s => `film-looks/${s}`)];
+const PAGES = ['film-looks', 'pricing', 'faq', 'guides/film-look-without-lightroom', 'compare', 'guides/simple-photo-editing-apps', 'guides/film-photo-editing-apps', 'app', 'research/film-looks-measured', ...LOOK_SLUGS.map(s => `film-looks/${s}`)];
 const app = read('index.html');
 
 const jsonLd = html => [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(m => JSON.parse(m[1]));
@@ -135,7 +135,7 @@ test('geo: every content page opens with a direct, quotable answer, carries a vi
   const research = read('research/film-looks-measured/index.html'); assert.ok((research.match(/href="https:\/\/(?!filmroom)/g) || []).length >= 4 && research.includes('id="sources"'), 'the research page cites its sources');
   assert.ok((research.match(/\d+\.\d/g) || []).length >= 100, 'the research page is full of measured numbers');
   const faq = read('faq/index.html'); assert.ok((faq.match(/<h2>/g) || []).length >= 18, 'the FAQ has many questions'); assert.ok(faq.includes('saturated') && faq.includes('faded blacks') && /keep skin-tone hue within 5 degrees/.test(faq), 'the FAQ carries measured answers');
-  for (const p of ['compare', 'pricing', 'guides/simple-photo-editing-apps']) assert.ok(read(`${p}/index.html`).includes('<table>'), p + ' has a table (assistants lift tables whole)');
+  for (const p of ['compare', 'pricing', 'guides/simple-photo-editing-apps', 'guides/film-photo-editing-apps']) assert.ok(read(`${p}/index.html`).includes('<table>'), p + ' has a table (assistants lift tables whole)');
 });
 test('aeo: each page type carries the structured data an assistant looks for, and llms.txt points at every top-level page', () => {
   const types = f => jsonLd(read(f)).map(j => j['@type']);
