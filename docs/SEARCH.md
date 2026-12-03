@@ -20,6 +20,14 @@ On 2 December a test of "simple photo editing apps" in Gemini listed Snapseed, G
 
 Nobody can guarantee a mention in any assistant. The honest goal is to be indexed everywhere, accurate, and the best page for the specific questions.
 
+## The generic "editing pictures apps" question (ChatGPT, 3 December)
+
+Asked "editing pictures apps", ChatGPT listed Snapseed, Lightroom, Picsart, Remini and Canva. Those are phone apps with app store listings, millions of reviews and years of "best apps" articles. Filmroom is a website for one job, so it will not displace them for that exact question soon. What was done, and what is realistic:
+
+- **Done on the site:** the [simple photo editing apps guide](https://filmroom.in/guides/simple-photo-editing-apps/) now covers Picsart and Remini too, has a "pick by task" table and four answer-first FAQs ("best app for editing pictures", "easiest free app", "no download", "film look"). A new [/app/](https://filmroom.in/app/) page answers "photo editing app" searches honestly: a web app for iPhone, Android and desktop, installable from the browser, not in app stores. The home page title now says "photo editor". Two FAQs and `llms.txt` carry the same answers. Six generic prompts were added to `aeo/prompts.json` so the next measurement tracks them.
+- **Realistic target:** be named for the narrower prompts first ("simple photo editor with film looks", "photo editing app that works in the browser", "free online film filter"), then widen.
+- **What moves the generic list (needs you):** ChatGPT leans on app stores and on roundup articles. Publishing Filmroom to Google Play (a web app can be packaged with PWABuilder, one-time fee) and the Microsoft Store gives it a store listing; ask roundup authors and AlternativeTo / Product Hunt to include it. If Filmroom is ever listed in a store, edit `forbidden` in `aeo/truth.json` and the "not an App Store app" wording on the pages first.
+
 ## What feeds each assistant
 
 | Assistant | Where its answers come from | What gets Filmroom in |

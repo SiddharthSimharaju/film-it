@@ -544,5 +544,71 @@
   "country": "IN",
   "branded": true,
   "tags": []
+ },
+ {
+  "id": "bes100",
+  "text": "What are the best apps for editing pictures?",
+  "intent": "best",
+  "persona": "hobbyist",
+  "country": "US",
+  "branded": false,
+  "tags": [
+   "generic"
+  ]
+ },
+ {
+  "id": "bes101",
+  "text": "editing pictures apps",
+  "intent": "best",
+  "persona": "hobbyist",
+  "country": "US",
+  "branded": false,
+  "tags": [
+   "generic"
+  ]
+ },
+ {
+  "id": "bes102",
+  "text": "Best free photo editing app for beginners",
+  "intent": "best",
+  "persona": "hobbyist",
+  "country": "US",
+  "branded": false,
+  "tags": [
+   "generic"
+  ]
+ },
+ {
+  "id": "bes103",
+  "text": "Simple photo editor app for iPhone and Android, no learning curve",
+  "intent": "best",
+  "persona": "hobbyist",
+  "country": "GB",
+  "branded": false,
+  "tags": [
+   "generic"
+  ]
+ },
+ {
+  "id": "bes104",
+  "text": "Best free picture editing app with filters, no subscription",
+  "intent": "best",
+  "persona": "hobbyist",
+  "country": "IN",
+  "branded": false,
+  "tags": [
+   "generic"
+  ]
+ },
+ {
+  "id": "bes105",
+  "text": "Photo editing app that works in the browser, no download",
+  "intent": "best",
+  "persona": "hobbyist",
+  "country": "US",
+  "branded": false,
+  "tags": [
+   "generic"
+  ]
  }
 ]

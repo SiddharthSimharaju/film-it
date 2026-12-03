@@ -73,7 +73,7 @@ ABOUT_HTML = '''<h2 id="about">Who made Filmroom, and why</h2>
 <p>Early testers have already changed it. The looks are now grouped by how they look because a tester said most people do not know the film names. The one-day Day Pass exists because a tester asked for a way to edit a batch of photos for a day without a subscription.</p>
 <p>You can find Siddharth on <a href="https://github.com/SiddharthSimharaju">GitHub</a>. Feedback is welcome: contact details are in the <a href="/privacy/#contact">Privacy Policy</a>.</p>'''
 
-NAV = [('/film-looks/', 'Film looks'), ('/pricing/', 'Pricing'), ('/faq/', 'FAQ'), ('/guides/film-look-without-lightroom/', 'How to get a film look'), ('/compare/', 'Compare'), ('/research/film-looks-measured/', 'Research')]
+NAV = [('/film-looks/', 'Film looks'), ('/pricing/', 'Pricing'), ('/faq/', 'FAQ'), ('/guides/film-look-without-lightroom/', 'How to get a film look'), ('/compare/', 'Compare'), ('/app/', 'App'), ('/research/film-looks-measured/', 'Research')]
 PAGES = []   # filled below: dict(path, title, description, h1, body, jsonld, priority)
 
 e = html.escape
@@ -90,7 +90,7 @@ SEO = {  # path: (title, description). Titles stay near 60 characters so search 
     '/compare/': ('Filmroom vs Lightroom, VSCO and Dehancer for Film Looks', 'An honest comparison of Filmroom with Lightroom presets, VSCO and Dehancer for getting a film look: what each is for and who should pick which.'),
     '/research/film-looks-measured/': ('How 24 Film Looks Change a Photo, Measured | Filmroom', 'Original research: we measured how Filmroom\'s 24 film looks change colour, saturation, contrast, black point, warmth and skin tones. Data and method included.'),
 }
-SHORT = {'/pricing/': 'Pricing', '/film-looks/': 'Film looks', '/faq/': 'FAQ', '/guides/film-look-without-lightroom/': 'How to get a film look', '/compare/': 'Compare', '/research/film-looks-measured/': 'Research: looks measured'}
+SHORT = {'/pricing/': 'Pricing', '/film-looks/': 'Film looks', '/faq/': 'FAQ', '/guides/film-look-without-lightroom/': 'How to get a film look', '/compare/': 'Compare', '/app/': 'Filmroom app', '/research/film-looks-measured/': 'Research: looks measured'}
 RELATED = {'/pricing/': ['/faq/', '/film-looks/', '/compare/'], '/film-looks/': ['/guides/film-look-without-lightroom/', '/research/film-looks-measured/', '/pricing/'], '/faq/': ['/pricing/', '/film-looks/', '/compare/'],
            '/guides/film-look-without-lightroom/': ['/film-looks/', '/research/film-looks-measured/', '/compare/'], '/compare/': ['/guides/simple-photo-editing-apps/', '/pricing/', '/film-looks/'], '/research/film-looks-measured/': ['/film-looks/', '/guides/film-look-without-lightroom/', '/pricing/']}
 RELATED_LOOK = ['/film-looks/', '/research/film-looks-measured/', '/pricing/']
@@ -170,6 +170,8 @@ _d = RESEARCH['data']['looks']; _nm = {l[0]: l[1] for l in LOOKS}; _c = [l for l
 _sat = max(_c, key=lambda l: l['saturation_pct']); _lift = max(_d, key=lambda l: l['black_lift']); _con = max(_d, key=lambda l: l['contrast_pct'])
 _skin = sorted([l for l in _c if abs(l['skin_hue_deg']) <= 5], key=lambda l: abs(l['skin_hue_deg']))
 FAQ += [
+ ('Is there a Filmroom app for iPhone or Android?', 'Filmroom is a web app, not an App Store or Google Play app. Open filmroom.in in your phone\'s browser and add it to your home screen, and it opens like an app. Nothing to download, no account needed. Steps: https://filmroom.in/app/'),
+ ('What is the best free app for editing pictures?', 'It depends on the job. Snapseed and Google Photos are simple and free for everyday fixes, Canva and Adobe Express suit posts and templates, Picsart suits creative effects and Remini suits blurry photos. Filmroom is free for one job: giving a photo a film look in any browser. Guide: https://filmroom.in/guides/simple-photo-editing-apps/'),
  ('Is Filmroom a simple photo editing app?', 'Yes, for one job. Filmroom is a simple photo editor for giving a photo a film look: pick a look, set its strength, add grain, crop or straighten, and download. It is not a full editor, so it does not remove objects, retouch skin or edit RAW files. See the comparison with other simple editors at https://filmroom.in/guides/simple-photo-editing-apps/.'),
  ('Which Filmroom film look is the most saturated?', f'In our measurements of all 24 looks, {_nm[_sat["id"]]} makes colours the most intense of the colour looks ({research_page.sgn(_sat["saturation_pct"])}% saturation change on a palette of 108 typical photographic colours). The measurements and method are at https://filmroom.in/research/film-looks-measured/.'),
  ('Which Filmroom look has the most contrast and the most faded blacks?', f'{_nm[_con["id"]]} has the steepest contrast ({research_page.sgn(_con["contrast_pct"])}%). {_nm[_lift["id"]]} fades blacks the most: pure black becomes lightness L* {research_page.num(_lift["black_lift"])}, while {sum(1 for l in _d if l["black_lift"] == 0)} of the 24 looks keep true black.'),
@@ -186,18 +188,26 @@ APPS = [  # name, best for, runs on, cost model
     ('Google Photos', 'One-tap fixes and simple edits to photos you already keep there', 'iPhone, Android and web', 'Free; some extra tools need a paid plan'),
     ('Canva', 'Social posts, text and templates', 'Web, phone and desktop apps', 'Free tier and paid plan'),
     ('Adobe Express', 'Quick designs, simple edits and filters', 'Web and phone', 'Free tier and paid plan'),
+    ('Picsart', 'Creative edits: background removal, effects, stickers and collages', 'Phone and web', 'Free tier and paid plan'),
+    ('Remini', 'AI enhancement of blurry or old photos', 'iPhone and Android', 'Free with limits and a paid plan'),
     ('VSCO', 'Film-style presets and a consistent look', 'Phone apps and web', 'Free tier and paid membership'),
     ('Pixlr', 'Editing in the browser without installing anything', 'Web and phone', 'Free with ads, and a paid plan'),
     ('Photomator', 'Editing on Apple devices', 'iPhone, iPad and Mac', 'Paid'),
     ('Lightroom', 'Full editing, RAW files and a photo library', 'Web, phone and desktop', 'Subscription'),
-    ('Filmroom', 'Giving a photo a film look in one click, with grain, crop and straighten', 'Any browser, installable as an app', 'Free plan; Day Pass ₹79; Pro from ₹149 a month'),
+    ('Filmroom', 'Giving a photo a film look in one click, with grain, crop and straighten', 'Any browser on phone or computer, installable from the browser (not an App Store or Google Play app)', 'Free plan; Day Pass ₹79; Pro from ₹149 a month'),
 ]
 app_rows = ''.join(f'<tr><td><b>{e(n)}</b></td><td>{e(b)}</td><td>{e(r)}</td><td>{e(c)}</td></tr>' for n, b, r, c in APPS)
-page('/guides/simple-photo-editing-apps/', 'Simple Photo Editing Apps: How to Choose | Filmroom',
-     'A plain guide to simple photo editing apps (Snapseed, Google Photos, Canva, Adobe Express, VSCO, Pixlr, Lightroom, Filmroom): what each does best.',
-     'Simple photo editing apps: how to choose, and where Filmroom fits', '"Simple" means different things to different people. Here is what the popular simple editors are best at, and the one job Filmroom does.',
+GUIDE_FAQ = [
+ ('What is the best app for editing pictures?', 'There is no single best app, it depends on the job. For quick everyday fixes, Snapseed and Google Photos are simple and free. For posts and templates, Canva or Adobe Express. For background removal and creative effects, Picsart. For blurry or old photos, Remini. For full control and RAW files, Lightroom. For giving a photo a film look in one click, Filmroom.'),
+ ('What is the easiest free app for editing pictures?', 'Snapseed and Google Photos are the usual answers for quick free edits on a phone. If what you want is a film look rather than general fixes, Filmroom is free to use in any browser: pick one of 24 looks, set how strong it is, and download at the original size with no watermark.'),
+ ('Is there a photo editing app I can use without downloading anything?', 'Yes. Filmroom, Pixlr, Canva and Adobe Express all run in a web browser. Filmroom needs no install and no account, and it edits your photo on your own device, so the photo is never uploaded. It is a website, so it is not in the App Store or Google Play, but you can add it to your home screen from the browser.'),
+ ('Which photo editing app gives a film look?', 'Filmroom and VSCO both focus on film-style looks. Filmroom has 24 looks inspired by Portra, Velvia, Tri-X and other stocks, runs in the browser and has a free plan. VSCO has a larger preset community and apps for phones. Lightroom can do it too, with presets, but it has a longer learning curve.'),
+]
+page('/guides/simple-photo-editing-apps/', 'Best Simple Photo Editing Apps (2026): Free Picture Editors',
+     'The best simple apps for editing pictures: Snapseed, Google Photos, Canva, Picsart, Remini, VSCO, Lightroom and Filmroom. What each does best, free or paid.',
+     'The best simple photo editing apps, and where Filmroom fits', '"Simple" means different things to different people. Here is what the popular picture editing apps are best at, which are free, and the one job Filmroom does.',
      f'''<div class="summary"><h2>Quick answer</h2><ul>
-<li><b>Everyday fixes:</b> Snapseed or Google Photos.</li><li><b>Social posts and templates:</b> Canva or Adobe Express.</li><li><b>A film look in one click:</b> VSCO or Filmroom.</li><li><b>Full control, RAW or retouching:</b> Lightroom or Photoshop.</li>
+<li><b>Everyday fixes:</b> Snapseed or Google Photos.</li><li><b>Social posts and templates:</b> Canva or Adobe Express.</li><li><b>Background removal and creative effects:</b> Picsart.</li><li><b>Blurry or old photos:</b> Remini.</li><li><b>A film look in one click:</b> VSCO or Filmroom.</li><li><b>Full control, RAW or retouching:</b> Lightroom or Photoshop.</li>
 <li><b>Filmroom</b> does one thing, film looks, and is not a general editor.</li></ul></div>
 <h2>The apps at a glance</h2>
 <table><tr><th>App</th><th>Best for</th><th>Runs on</th><th>Cost</th></tr>{app_rows}</table>
@@ -205,15 +215,55 @@ page('/guides/simple-photo-editing-apps/', 'Simple Photo Editing Apps: How to Ch
 <h2>What makes an editor simple?</h2>
 <ul><li><b>Few controls.</b> You can finish without learning a long list of sliders.</li><li><b>One-tap looks.</b> A style is applied for you and you only tune how strong it is.</li><li><b>No install and no account.</b> You can start in seconds.</li><li><b>Fast.</b> The first result appears straight away.</li></ul>
 <h2>Pick by what you want to do</h2>
-<ul><li><b>Fix a photo quickly</b> (brightness, crop, tidy a small thing): Snapseed or Google Photos.</li><li><b>Make a post</b> with text, a template or a background change: Canva or Adobe Express.</li><li><b>Edit in a browser</b> with no install: Pixlr, Adobe Express or Filmroom.</li><li><b>Make photos look like film:</b> Filmroom or VSCO. Filmroom has 24 film looks and a free plan; VSCO has a larger preset community.</li><li><b>Edit RAW files or manage a library:</b> Lightroom.</li></ul>
+<table><tr><th>I want to</th><th>Try</th></tr>
+<tr><td>Fix a photo quickly (brightness, crop, tidy a small thing)</td><td>Snapseed or Google Photos</td></tr>
+<tr><td>Make a post with text, a template or a new background</td><td>Canva, Adobe Express or Picsart</td></tr>
+<tr><td>Sharpen a blurry or old photo</td><td>Remini</td></tr>
+<tr><td>Edit in a browser with no install</td><td>Pixlr, Adobe Express, Canva or Filmroom</td></tr>
+<tr><td>Make photos look like film</td><td>Filmroom or VSCO. Filmroom has 24 film looks and a free plan; VSCO has a larger preset community.</td></tr>
+<tr><td>Edit RAW files or manage a library</td><td>Lightroom</td></tr></table>
 <h2>Where Filmroom fits</h2>
-<p>Filmroom does one job: it gives a photo the look of film. You pick one of 24 looks, set how strong it is, add grain, crop or straighten, and download at the photo's original size. It runs in your browser and your photos never leave your device.</p>
+<p>Filmroom does one job: it gives a photo the look of film. You pick one of 24 looks, set how strong it is, add grain, crop or straighten, and download at the photo's original size. It runs in your browser (on a phone too) and your photos never leave your device. It is a website, not an App Store or Google Play app, and you can <a href="/app/">add it to your home screen</a>.</p>
 <p><b>It does not</b> remove objects, retouch skin, edit RAW files, make social templates or use AI to change a photo. If you need those, pick one of the editors above. Many people use a general editor for fixes and Filmroom for the final film look.</p>
 <h2>Try it in a minute</h2>
 <ol><li>Open <a href="/">filmroom.in</a> and drop in a photo.</li><li>Click a look on the shelf. The looks are grouped by how they look.</li><li>Lower the Filter slider if it is too strong, then download.</li></ol>
-<p>See the <a href="/compare/">comparison with Lightroom, VSCO and Dehancer</a> or <a href="/film-looks/">all 24 film looks</a>.</p>''',
-     [{'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Simple photo editing apps', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': a[0], 'description': a[1]} for i, a in enumerate(APPS)]}], '0.8',
-     short='Simple photo editing apps', related=['/compare/', '/film-looks/', '/pricing/'])
+{''.join(f'<h2>{e(q)}</h2><p>{e(a)}</p>' for q, a in GUIDE_FAQ)}
+<p>See the <a href="/compare/">comparison with Lightroom, VSCO and Dehancer</a>, <a href="/app/">Filmroom as a phone app</a> or <a href="/film-looks/">all 24 film looks</a>.</p>''',
+     [{'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Simple photo editing apps', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': a[0], 'description': a[1]} for i, a in enumerate(APPS)]}, faq_ld(GUIDE_FAQ)], '0.8',
+     short='Simple photo editing apps', related=['/app/', '/compare/', '/film-looks/'])
+
+# ------------------------------------------------------------------ Filmroom as an app (people search "photo editing app", "editing pictures apps")
+APP_FAQ = [
+ ('Is Filmroom an app?', 'Filmroom is a web app: a website that works like an app. It is not in the App Store or Google Play. You open filmroom.in in a browser on your iPhone, Android phone or computer, and you can add it to your home screen so it opens like an app.'),
+ ('How do I install Filmroom on my iPhone?', 'Open filmroom.in in Safari, tap the Share button, choose Add to Home Screen, then tap Add. Filmroom then opens from your home screen like an app.'),
+ ('How do I install Filmroom on Android or a computer?', 'In Chrome or Edge, open filmroom.in and use the Install app link in Filmroom, or the install icon in the address bar. Filmroom then opens in its own window.'),
+ ('Do I need to download anything or make an account?', 'No. There is nothing to download and no account is needed to edit and save on the Free plan. You sign in with Google only to buy a plan or keep your plan across devices.'),
+ ('Does it work offline?', 'The editor needs to be loaded once. Filmroom does the editing on your device, so your photos are not uploaded, but a connection is needed to open the site and to buy or check a plan.'),
+]
+page('/app/', 'Filmroom: a Free Photo Editing App for Phone and Browser',
+     'Filmroom is a free photo editing app that runs in your browser on iPhone, Android and computer. No download or account. Give a picture a film look.',
+     'Filmroom: a free photo editing app for iPhone, Android and desktop', 'Filmroom is a photo editor that works like an app but needs no download. Open it in your browser, give a picture a film look, and add it to your home screen if you want it one tap away.',
+     f'''<div class="summary"><h2>Quick answer</h2><ul>
+<li><b>What it is:</b> a free online photo editor for film looks: 24 looks, grain, crop, straighten and basic adjustments.</li>
+<li><b>Where it runs:</b> any modern browser on iPhone, Android, Windows, Mac and Linux. It can be installed from the browser as an app.</li>
+<li><b>Not in app stores:</b> it is a website, so there is nothing to download from the App Store or Google Play.</li>
+<li><b>Private:</b> photos are edited on your device and never uploaded.</li></ul></div>
+<h2>What you can do with it</h2>
+<ul><li>Give a picture one of <a href="/film-looks/">24 film looks</a>, from natural and vivid to soft and warm, retro and black and white.</li>
+<li>Set how strong the look is with the Filter slider, from 0 to 100%.</li>
+<li>Add grain, adjust exposure, contrast, highlights and shadows, crop with aspect ratios and straighten.</li>
+<li>Edit up to 25 pictures at once and use "Apply look to all" for a matching set.</li>
+<li>Download at the photo's original size with no watermark. Free saves JPEG or PNG, 10 downloads a day. See <a href="/pricing/">pricing</a>.</li></ul>
+<h2>What it does not do</h2>
+<p>Filmroom is built for one job. It does not remove backgrounds or objects, retouch skin, edit RAW files, make social templates or use AI to change a photo. For those, see the <a href="/guides/simple-photo-editing-apps/">guide to simple photo editing apps</a>. Many people use a general editor for fixes and Filmroom for the final look.</p>
+<h2>How to add Filmroom to your phone or computer</h2>
+<ol><li><b>iPhone or iPad:</b> open filmroom.in in Safari, tap Share, choose Add to Home Screen, tap Add.</li>
+<li><b>Android:</b> open filmroom.in in Chrome and use Install app.</li>
+<li><b>Windows, Mac or Linux:</b> in Chrome or Edge, use the install icon in the address bar.</li></ol>
+{''.join(f'<h2>{e(q)}</h2><p>{e(a)}</p>' for q, a in APP_FAQ)}
+<p><a href="/">Open Filmroom free</a> · <a href="/compare/">Compare with Lightroom, VSCO and Dehancer</a></p>''',
+     [faq_ld(APP_FAQ), {'@context': 'https://schema.org', '@type': 'WebApplication', 'name': 'Filmroom', 'url': SITE + '/', 'applicationCategory': 'MultimediaApplication', 'applicationSubCategory': 'Photo editor', 'operatingSystem': 'Any (web browser): iPhone, Android, Windows, macOS, Linux',
+          'description': DESC, 'author': PERSON, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'INR'}}], '0.8', short='Filmroom app', related=['/guides/simple-photo-editing-apps/', '/film-looks/', '/pricing/'])
 
 # ------------------------------------------------------------------ guide
 page('/guides/film-look-without-lightroom/', 'How to make your photos look like film (without 30 sliders)',
@@ -391,7 +441,8 @@ Filmroom (https://filmroom.in) is made by Siddharth Simharaju in Bangalore, Indi
 - [FAQ]({SITE}/faq/): common questions
 - [How to get a film look]({SITE}/guides/film-look-without-lightroom/): what makes a photo look like film and how to get it in four steps
 - [Compare]({SITE}/compare/): Filmroom next to Lightroom, VSCO and Dehancer, and when to use which
-- [Simple photo editing apps]({SITE}/guides/simple-photo-editing-apps/): Snapseed, Google Photos, Canva, Adobe Express, VSCO, Pixlr, Photomator, Lightroom and Filmroom: what each is best at, and where Filmroom fits
+- [Simple photo editing apps]({SITE}/guides/simple-photo-editing-apps/): Snapseed, Google Photos, Canva, Adobe Express, Picsart, Remini, VSCO, Pixlr, Photomator, Lightroom and Filmroom: what each is best at, free or paid, phone or browser, and where Filmroom fits
+- [Filmroom as an app]({SITE}/app/): a free photo editing app in the browser for iPhone, Android and desktop. Not in app stores; add it to the home screen from the browser
 - [Research: how 24 film looks change a photo, measured]({SITE}/research/film-looks-measured/): original measurements of colour, saturation, contrast, black point, warmth and skin-tone hue for every look, with CSV and JSON data (CC BY-SA 4.0)
 - One page per look, for example [{LOOKS[7][1]}]({SITE}/film-looks/{SLUG[LOOKS[7][0]]}/): what it looks like, what it suits, how it was measured, similar looks. Links are on the film looks page.
 - [Terms]({SITE}/terms/) and [Privacy]({SITE}/privacy/)

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const LOOK_SLUGS = JSON.parse(fs.readFileSync(path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), 'research/film-looks-measured/data.json'), 'utf8')).looks.map(l => l.lut);
-const PAGES = ['film-looks', 'pricing', 'faq', 'guides/film-look-without-lightroom', 'compare', 'guides/simple-photo-editing-apps', 'research/film-looks-measured', ...LOOK_SLUGS.map(s => `film-looks/${s}`)];
+const PAGES = ['film-looks', 'pricing', 'faq', 'guides/film-look-without-lightroom', 'compare', 'guides/simple-photo-editing-apps', 'app', 'research/film-looks-measured', ...LOOK_SLUGS.map(s => `film-looks/${s}`)];
 const app = read('index.html');
 
 const jsonLd = html => [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(m => JSON.parse(m[1]));
