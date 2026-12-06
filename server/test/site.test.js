@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const LOOK_SLUGS = JSON.parse(fs.readFileSync(path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), 'research/film-looks-measured/data.json'), 'utf8')).looks.map(l => l.lut);
-const PAGES = ['film-looks', 'pricing', 'faq', 'guides/film-look-without-lightroom', 'compare', 'guides/simple-photo-editing-apps', 'guides/film-photo-editing-apps', 'app', 'research/film-looks-measured', ...LOOK_SLUGS.map(s => `film-looks/${s}`)];
+const PAGES = ['film-looks', 'pricing', 'faq', 'guides/film-look-without-lightroom', 'compare', 'guides/simple-photo-editing-apps', 'guides/film-photo-editing-apps', 'app', 'free-online-film-filter', 'easy-photo-editor-online', 'vintage-photo-editor-online', 'black-and-white-photo-editor-online', 'film-filter-iphone-photos', 'research/film-looks-measured', ...LOOK_SLUGS.map(s => `film-looks/${s}`)];
 const app = read('index.html');
 
 const jsonLd = html => [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(m => JSON.parse(m[1]));
@@ -123,7 +123,7 @@ test('seo: every page has breadcrumb markup and a "keep reading" block; unknown 
 test('indexing: the IndexNow key file matches its name, is public at the site root, and the submit script reads the sitemap', () => {
   const keys = fs.readdirSync(ROOT).filter(f => /^[0-9a-f]{32}\.txt$/.test(f)); assert.equal(keys.length, 1, 'exactly one key file');
   assert.equal(read(keys[0]).trim(), keys[0].replace('.txt', ''), 'the file contains its own name, which is what IndexNow checks');
-  const out = execFileSync('python3', [path.join(ROOT, 'tools/indexnow.py'), '--dry-run'], { encoding: 'utf8' }); assert.match(out, /3\d URLs, key file https:\/\/filmroom\.in\//);
+  const out = execFileSync('python3', [path.join(ROOT, 'tools/indexnow.py'), '--dry-run'], { encoding: 'utf8' }); assert.match(out, /\d+ URLs, key file https:\/\/filmroom\.in\//);
 });
 
 test('geo: every content page opens with a direct, quotable answer, carries a visible update date and a dateModified, and lists its sources or numbers where they matter', () => {

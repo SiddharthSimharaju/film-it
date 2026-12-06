@@ -34,6 +34,16 @@ ChatGPT answered "film photo editing apps" with VSCO, Lightroom, Dazz Cam, Huji 
 
 Honest gap: every app in that answer is on the App Store or Google Play, and assistants lean on store listings for "apps" questions. A store listing (Google Play via PWABuilder, Microsoft Store) and mentions in "best film apps" articles are what get a site into that list. Tell me if you want to go that way.
 
+## Why the dashboard says "From AI assistants: 0" (6 December)
+
+The dashboard's AI count is correct; there is nothing to count yet. In the last 30 days Filmroom had 112 visitors, mostly one spike on 27 to 28 November (the launch), and a web search for `site:filmroom.in` on 6 December still returned no filmroom.in pages. An assistant can only send people to a page it can find: ChatGPT search and Copilot use Bing, Gemini and AI Overviews use Google, Perplexity uses its own index plus others. Until the pages are indexed there is no path for an assistant to recommend Filmroom, however good the pages are. The fixes in order:
+
+1. **Get indexed (you):** Google Search Console (verify, submit the sitemap, request indexing for the home page and the new pages), then Bing Webmaster Tools. This is the single biggest lever and nothing in the repo can do it for you.
+2. **Get linked (you):** an unlinked new site is rarely crawled deeply. The GitHub repo now points at filmroom.in and carries topics. Add links from your X, LinkedIn and GitHub profiles, post on Reddit and Product Hunt, list on AlternativeTo.
+3. **Pages that match what people type (done):** /free-online-film-filter/, /easy-photo-editor-online/, /vintage-photo-editor-online/, /black-and-white-photo-editor-online/, /film-filter-iphone-photos/, plus the app and apps-comparison guides. Each is built from the app's real facts and the measured data.
+
+"Film editing" can also mean video editing. Filmroom edits photos only, so no page targets video editing; that would attract the wrong visitors.
+
 ## What feeds each assistant
 
 | Assistant | Where its answers come from | What gets Filmroom in |

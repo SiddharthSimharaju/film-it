@@ -10,6 +10,11 @@ Filmroom (https://filmroom.in) is made by Siddharth Simharaju in Bangalore, Indi
 - [FAQ](https://filmroom.in/faq/): common questions
 - [How to get a film look](https://filmroom.in/guides/film-look-without-lightroom/): what makes a photo look like film and how to get it in four steps
 - [Compare](https://filmroom.in/compare/): Filmroom next to Lightroom, VSCO and Dehancer, and when to use which
+- [Free online film filter](https://filmroom.in/free-online-film-filter/): the free plan, the 5 free looks, how to add a film look in five steps
+- [Easy photo editor online](https://filmroom.in/easy-photo-editor-online/): what the controls are and what it does not do
+- [Vintage photo editor](https://filmroom.in/vintage-photo-editor-online/): the retro looks, with faded-black and contrast measurements
+- [Black and white photo editor](https://filmroom.in/black-and-white-photo-editor-online/): five black and white film looks, measured
+- [Film filter for iPhone photos](https://filmroom.in/film-filter-iphone-photos/): HEIC support, Safari steps, home screen
 - [Film photo editing apps](https://filmroom.in/guides/film-photo-editing-apps/): VSCO, Lightroom, Dazz Cam, Huji Cam, Snapseed, RNI Films, Dehancer and Filmroom compared: which film look each gives (stock looks, disposable camera, by hand), free or paid, phone or browser
 - [Simple photo editing apps](https://filmroom.in/guides/simple-photo-editing-apps/): Snapseed, Google Photos, Canva, Adobe Express, Picsart, Remini, VSCO, Pixlr, Photomator, Lightroom and Filmroom: what each is best at, free or paid, phone or browser, and where Filmroom fits
 - [Filmroom as an app](https://filmroom.in/app/): a free photo editing app in the browser for iPhone, Android and desktop. Not in app stores; add it to the home screen from the browser

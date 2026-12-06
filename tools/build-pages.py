@@ -17,7 +17,7 @@ import research_page
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = 'https://filmroom.in'
-UPDATED = '2 December 2026'
+UPDATED = '6 December 2026'
 DESC = ("Filmroom is a free online film photo editor. Pick from 24 film looks inspired by classic stocks (Portra, Velvia, Tri-X and more), add grain, crop and straighten, "
         "and download at the photo's original quality. It runs in your browser, so your photos never leave your device.")
 
@@ -91,8 +91,8 @@ SEO = {  # path: (title, description). Titles stay near 60 characters so search 
     '/research/film-looks-measured/': ('How 24 Film Looks Change a Photo, Measured | Filmroom', 'Original research: we measured how Filmroom\'s 24 film looks change colour, saturation, contrast, black point, warmth and skin tones. Data and method included.'),
 }
 SHORT = {'/pricing/': 'Pricing', '/film-looks/': 'Film looks', '/faq/': 'FAQ', '/guides/film-look-without-lightroom/': 'How to get a film look', '/compare/': 'Compare', '/app/': 'Filmroom app', '/research/film-looks-measured/': 'Research: looks measured'}
-RELATED = {'/pricing/': ['/faq/', '/film-looks/', '/compare/'], '/film-looks/': ['/guides/film-look-without-lightroom/', '/research/film-looks-measured/', '/pricing/'], '/faq/': ['/pricing/', '/film-looks/', '/compare/'],
-           '/guides/film-look-without-lightroom/': ['/guides/film-photo-editing-apps/', '/film-looks/', '/research/film-looks-measured/'], '/compare/': ['/guides/film-photo-editing-apps/', '/guides/simple-photo-editing-apps/', '/pricing/'], '/research/film-looks-measured/': ['/film-looks/', '/guides/film-look-without-lightroom/', '/pricing/']}
+RELATED = {'/pricing/': ['/faq/', '/film-looks/', '/compare/'], '/film-looks/': ['/free-online-film-filter/', '/guides/film-look-without-lightroom/', '/research/film-looks-measured/'], '/faq/': ['/pricing/', '/film-looks/', '/compare/'],
+           '/guides/film-look-without-lightroom/': ['/guides/film-photo-editing-apps/', '/film-looks/', '/research/film-looks-measured/'], '/compare/': ['/free-online-film-filter/', '/guides/film-photo-editing-apps/', '/guides/simple-photo-editing-apps/'], '/research/film-looks-measured/': ['/film-looks/', '/guides/film-look-without-lightroom/', '/pricing/']}
 RELATED_LOOK = ['/film-looks/', '/research/film-looks-measured/', '/pricing/']
 
 def page(path, title, description, h1, lead, body, jsonld=None, priority='0.8', depth=None, short=None, related=None):
@@ -313,6 +313,150 @@ page('/guides/film-photo-editing-apps/', 'Best Film Photo Editing Apps (2026): V
      [{'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Film photo editing apps', 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': a[0], 'description': a[1]} for i, a in enumerate(FILM_APPS)]}, faq_ld(FILM_FAQ)], '0.9',
      short='Film photo editing apps', related=['/guides/film-look-without-lightroom/', '/compare/', '/film-looks/'])
 
+# ------------------------------------------------------------------ intent pages: the searches people actually type (each one is built from the app's real facts and the measured data)
+LD = {l['id']: l for l in RESEARCH['data']['looks']}; NM = {l[0]: l[1] for l in LOOKS}
+def lk(i): return f'<a href="/film-looks/{SLUG[i]}/">{e(NM[i])}</a>'
+def look_table(ids, mono=False):
+    head = '<tr><th>Look</th><th>Plan</th><th>Contrast change</th>' + ('' if mono else '<th>Saturation change</th><th>Faded blacks (black point L*)</th>') + '</tr>'
+    rows = ''
+    for i in ids:
+        d = LD[i]; plan = 'Free' if d['free'] else 'Pro'
+        rows += f'<tr><td>{lk(i)}</td><td>{plan}</td><td>{research_page.sgn(d["contrast_pct"])}%</td>' + ('' if mono else f'<td>{research_page.sgn(d["saturation_pct"])}%</td><td>{research_page.num(d["black_lift"])}</td>') + '</tr>'
+    return f'<table>{head}{rows}</table><p class="note">Measured on a palette of 108 typical photographic colours. Method and data: <a href="/research/film-looks-measured/">how the looks were measured</a>. A black point of 0 is pure black, higher means faded.</p>'
+HOWTO = lambda name, steps: {'@context': 'https://schema.org', '@type': 'HowTo', 'name': name, 'step': [{'@type': 'HowToStep', 'name': a, 'text': b} for a, b in steps]}
+def faq_html(items): return ''.join(f'<h2>{e(q)}</h2><p>{e(a)}</p>' for q, a in items)
+STEPS = [('Open Filmroom', 'Go to filmroom.in in any modern browser on a phone or computer. Nothing to install.'), ('Drop in a photo', 'Drop in or pick a photo. JPG, PNG, WebP, AVIF, BMP, GIF, HEIC and TIFF all open. The photo stays on your device.'), ('Pick a look', 'Click a film look on the shelf. Looks are grouped by how they look, and you can preview all 24 for free.'), ('Set the strength', 'Drag the Filter slider to set how strong the look is, and add grain if you want it.'), ('Download', 'Save as JPEG or PNG at the photo\'s original size, with no watermark.')]
+FREE_IDS = ['REAL', 'PROV', 'VELV', 'S400', 'ACRS']
+
+# --- free online film filter
+FOF_FAQ = [
+ ('Is Filmroom really a free film filter?', 'Yes. The Free plan needs no account and includes Original and 5 film looks (Reala 100, Provia 100F, Velvia 50, Superia 400 and Acros 100), grain, crop, straighten, original-quality export as JPEG or PNG and 10 downloads a day. All 24 looks can be previewed on your photo for free, and the other 19 need a plan to download.'),
+ ('Does the film filter add a watermark or lower the quality?', 'No. Exports carry no watermark on any plan and every plan saves at the photo\'s original size.'),
+ ('Are my photos uploaded to a server?', 'No. Filmroom applies the film look in your browser using your device\'s graphics chip. Your photos are never sent to our servers or anyone else\'s.'),
+ ('How is this different from an Instagram or phone filter?', 'The looks are colour lookup tables sampled from real film stocks, so they change colour and tone the way each film does, and you control how strong the look is from 0 to 100%. A typical phone filter is a fixed preset.'),
+ ('Can I use it on my phone?', 'Yes. Filmroom works in the browser on iPhone and Android, and you can add it to your home screen from the browser. It is a website, not an App Store or Google Play app.'),
+]
+page('/free-online-film-filter/', 'Free Online Film Filter: Add a Film Look to Any Photo',
+     'A free online film filter in your browser: 24 looks inspired by Portra, Velvia and Tri-X, adjustable strength and grain. No signup, no watermark, photos stay private.',
+     'Free online film filter: give any photo a film look', 'Filmroom is a free online film filter. Drop in a photo, pick one of 24 looks inspired by classic film stocks, set how strong it is, and download it at the original quality.',
+     f"""<div class="summary"><h2>Quick answer</h2><ul>
+<li><b>What it is:</b> a free film filter that runs in your browser, with 24 looks inspired by Kodak Portra, Fuji Velvia, Tri-X and more.</li>
+<li><b>Free plan:</b> Original and 5 looks, original-quality JPEG or PNG, no watermark, no account, 10 downloads a day.</li>
+<li><b>Private:</b> photos are edited on your device and never uploaded.</li>
+<li><b>Works on:</b> iPhone, Android and computer, with nothing to install.</li></ul></div>
+<h2>How to add a film filter to a photo</h2><ol>{''.join(f'<li><b>{e(a)}.</b> {e(b)}</li>' for a, b in STEPS)}</ol>
+<h2>The free film looks</h2>
+<p>These five are free to download. Each is a look sampled from a real film stock.</p>
+{look_table(FREE_IDS)}
+<ul><li><b>Natural:</b> {lk('REAL')} for everyday photos and portraits, {lk('PROV')} for accurate colour.</li><li><b>Vivid:</b> {lk('VELV')} for landscapes, {lk('S400')} for street and snapshots.</li><li><b>Black and white:</b> {lk('ACRS')} for smooth, clean monochrome.</li></ul>
+<h2>Want the Portra, Polaroid or Tri-X look?</h2>
+<p>You can preview all 24 looks on your own photo for free. Downloading the 19 Pro looks needs a plan: a ₹79 Day Pass for 24 hours, or Pro from ₹149 a month. See <a href="/pricing/">pricing</a> and <a href="/film-looks/">all 24 looks</a>.</p>
+<h2>What a film filter does not do</h2>
+<p>Filmroom changes colour, tone and grain. It does not retouch skin, remove objects or backgrounds, or add date stamps and light leaks. For other jobs see the <a href="/guides/simple-photo-editing-apps/">simple photo editing apps guide</a>.</p>
+{faq_html(FOF_FAQ)}
+<p><a href="/">Open the free film filter</a> · <a href="/guides/film-look-without-lightroom/">How to make photos look like film</a> · <a href="/guides/film-photo-editing-apps/">Film photo editing apps compared</a></p>""",
+     [HOWTO('How to add a film filter to a photo online for free', STEPS), faq_ld(FOF_FAQ)], '0.9', short='Free online film filter', related=['/film-looks/', '/guides/film-photo-editing-apps/', '/pricing/'])
+
+# --- easy photo editor online
+EASY_FAQ = [
+ ('What is the easiest free online photo editor?', 'For a film look, Filmroom: pick a look, drag one slider, download. There is no account, no install and no watermark on the free plan. For general fixes such as brightness or cropping, Snapseed and Google Photos are also simple. Filmroom is deliberately not a full editor.'),
+ ('Can I edit photos online without signing up?', 'Yes. You can edit and save on Filmroom\'s Free plan without an account. You sign in with Google only to buy a plan or keep a plan across devices.'),
+ ('What can I change besides the film look?', 'The Filter slider (how strong the look is), grain, exposure, contrast, highlights and shadows, crop with aspect-ratio presets, a straighten slider and auto-straighten.'),
+ ('Can I edit lots of photos at once?', 'Yes, up to 25 at once. Each keeps its own look and adjustments, and "Apply look to all" copies one photo\'s look to the rest.'),
+]
+page('/easy-photo-editor-online/', 'Easy Online Photo Editor: No Signup, No Watermark',
+     'An easy online photo editor for film looks: pick a look, drag one slider, download. No account, no install, no watermark, and your photos never leave your device.',
+     'An easy online photo editor with one-click film looks', 'Filmroom is an easy photo editor for one job: making a photo look like film. There are few controls, nothing to install and no account to make.',
+     f"""<div class="summary"><h2>Quick answer</h2><ul>
+<li><b>How easy:</b> pick a look, drag the Filter slider, download. Most photos take under a minute.</li>
+<li><b>No barriers:</b> no signup, no install, no watermark, no upload of your photo.</li>
+<li><b>The limit:</b> it is a film-look editor, not a full editor. No retouching, object removal or RAW files.</li></ul></div>
+<h2>What makes an editor easy</h2>
+<ul><li><b>Few controls.</b> Filmroom has a look shelf, one strength slider, grain, four tone sliders, crop and straighten. Nothing else.</li><li><b>One-click results.</b> The look is applied for you. You only decide how much.</li><li><b>No account and no install.</b> Open the site and drop in a photo.</li><li><b>Your photos stay private.</b> Editing happens on your device.</li><li><b>Honest export.</b> The free plan saves at the original size with no watermark.</li></ul>
+<h2>Edit a photo in under a minute</h2><ol>{''.join(f'<li><b>{e(a)}.</b> {e(b)}</li>' for a, b in STEPS)}</ol>
+<h2>What you can adjust</h2>
+<table><tr><th>Control</th><th>What it does</th></tr><tr><td>Film look</td><td>24 looks grouped by how they look: Natural, Vivid, B&amp;W, Soft &amp; warm, Colour, Retro</td></tr><tr><td>Filter slider</td><td>How strong the look is, 0 to 100%</td></tr><tr><td>Grain</td><td>Film texture, scaled to the photo's size</td></tr><tr><td>Exposure, contrast, highlights, shadows</td><td>Fix a photo that is too dark, flat or harsh</td></tr><tr><td>Crop and straighten</td><td>Aspect-ratio presets, a straighten slider and auto-straighten</td></tr></table>
+<h2>When a different editor is easier</h2>
+<p>If you need to remove a person, change a background, retouch skin or fix a blurry photo, use an editor built for that. The <a href="/guides/simple-photo-editing-apps/">simple photo editing apps guide</a> says which one fits which job.</p>
+{faq_html(EASY_FAQ)}
+<p><a href="/">Open the editor</a> · <a href="/free-online-film-filter/">Free online film filter</a> · <a href="/pricing/">Pricing</a></p>""",
+     [HOWTO('How to edit a photo online with Filmroom', STEPS), faq_ld(EASY_FAQ)], '0.8', short='Easy photo editor online', related=['/free-online-film-filter/', '/guides/simple-photo-editing-apps/', '/app/'])
+
+# --- vintage photo editor
+VIN_IDS = ['FPN', 'POLA', 'FP', 'KODA', 'XPRO', 'XTRA']
+VIN_FAQ = [
+ ('How do I make a photo look vintage online for free?', 'Open filmroom.in, drop in a photo and pick a retro look such as Superia 400 (free) or preview FP-100C Neg, Polaroid 690 or Kodachrome 64, then lower the Filter slider until it feels right and add a little grain. The free plan saves with no watermark; the vintage Pro looks need a plan to download.'),
+ ('Which film look is the most faded?', f'In our measurements, {NM["FPN"]} fades blacks the most: pure black becomes lightness L* {research_page.num(LD["FPN"]["black_lift"])}, and it has the highest contrast of the colour looks ({research_page.sgn(LD["FPN"]["contrast_pct"])}%). {NM["POLA"]} and {NM["FP"]} also lift the blacks.'),
+ ('Does Filmroom add date stamps or light leaks?', 'No. Filmroom changes colour, tone and grain. For an orange date stamp or light leaks, use a disposable-camera style app such as Dazz Cam or Huji Cam. See the comparison: https://filmroom.in/guides/film-photo-editing-apps/'),
+ ('Can I make a modern photo look like an old one?', 'Yes, that is what the retro looks do: they shift colour, lift the blacks and soften contrast. Add grain and lower the Filter slider if the effect is too strong, especially on skin tones.'),
+]
+page('/vintage-photo-editor-online/', 'Vintage Photo Editor Online: Retro Film Looks, Free',
+     'Make a photo look vintage online: retro film looks with faded blacks, warm colour and grain, from Polaroid 690 to Kodachrome 64. Runs in your browser, no watermark.',
+     'Vintage photo editor: retro film looks in your browser', 'Filmroom gives a photo a vintage look with film looks that fade the blacks, warm the colour and add grain, measured so you can pick the right amount of retro.',
+     f"""<div class="summary"><h2>Quick answer</h2><ul>
+<li><b>Most faded, vintage-print feel:</b> {lk('FPN')}.</li><li><b>Instant-camera nostalgia:</b> {lk('POLA')} or {lk('FP')}.</li><li><b>Rich warm slide colour:</b> {lk('KODA')}.</li><li><b>Bold, experimental colour shifts:</b> {lk('XPRO')}.</li><li><b>Free vintage-leaning look:</b> {lk('S400')}.</li></ul></div>
+<h2>The vintage looks, measured</h2>
+{look_table(VIN_IDS)}
+<p>Higher "faded blacks" means a more lifted, nostalgic shadow. {lk('FPN')} is the most faded of all 24 looks.</p>
+<h2>How to make a photo look vintage</h2><ol>{''.join(f'<li><b>{e(a)}.</b> {e(b)}</li>' for a, b in STEPS)}</ol>
+<h2>Tips</h2>
+<ul><li>Start with a well-exposed photo. A vintage look cannot rescue a very dark or blown-out one.</li><li>Lower the Filter slider to 50 to 70% on portraits so skin tones stay natural.</li><li>Add a little grain: it hides digital smoothness and sells the age.</li><li>Use the same look and grain on a set so it feels like one roll.</li></ul>
+<h2>What it does not do</h2>
+<p>Filmroom does not add date stamps, light leaks, dust or borders. If you want the disposable-camera look with those, see the <a href="/guides/film-photo-editing-apps/">film photo editing apps comparison</a>.</p>
+{faq_html(VIN_FAQ)}
+<p><a href="/">Open the editor</a> · <a href="/film-looks/">All 24 film looks</a> · <a href="/pricing/">Pricing</a></p>""",
+     [HOWTO('How to make a photo look vintage online', STEPS), faq_ld(VIN_FAQ)], '0.8', short='Vintage photo editor', related=['/film-looks/', '/guides/film-photo-editing-apps/', '/free-online-film-filter/'])
+
+# --- black and white
+BW_IDS = ['ACRS', 'TRIX', 'HP5', 'TM1', 'TM4']
+_bw = sorted(BW_IDS, key=lambda i: -LD[i]['contrast_pct'])
+BW_FAQ = [
+ ('What is the best black and white film look for street photography?', f'{NM["TRIX"]} is the classic: strong contrast and visible grain. {NM["HP5"]} is the most contrasty of our black and white looks ({research_page.sgn(LD["HP5"]["contrast_pct"])}%) and a flexible general choice. See the measurements above.'),
+ ('Is there a free black and white film filter?', 'Yes. Acros 100 is on the Free plan: smooth black and white with fine tonal gradation. The other four (Tri-X 400, HP5 Plus 400, T-Max 100 and T-Max 400) can be previewed for free and need a plan to download.'),
+ ('How is a film black and white different from desaturating a photo?', 'Each film turns colours into greys differently and has its own contrast curve and grain. A plain desaturate keeps the original tones. The look also sets how strong the contrast is, which we measured for each one.'),
+ ('Which black and white look has the least contrast?', f'{NM[_bw[-1]]} has the gentlest contrast of the five ({research_page.sgn(LD[_bw[-1]]["contrast_pct"])}%), good for quiet scenes and portraits in soft light.'),
+]
+page('/black-and-white-photo-editor-online/', 'Black and White Photo Editor Online: Tri-X, HP5, Acros',
+     'Turn a photo black and white online with film looks: Acros 100 (free), Tri-X 400, HP5 Plus 400 and T-Max, with contrast measured for each. Runs in your browser.',
+     'Black and white photo editor with real film looks', 'Filmroom has five black and white film looks, from clean and smooth to gritty and contrasty. We measured the contrast of each so you can choose by look, not by guess.',
+     f"""<div class="summary"><h2>Quick answer</h2><ul>
+<li><b>Free:</b> {lk('ACRS')}: smooth, clean black and white.</li><li><b>Gritty street look:</b> {lk('TRIX')}.</li><li><b>Flexible all-rounder with the strongest contrast:</b> {lk('HP5')}.</li><li><b>Fine-grained and modern:</b> {lk('TM1')} and {lk('TM4')}.</li></ul></div>
+<h2>The black and white looks, measured</h2>
+{look_table(_bw, mono=True)}
+<p>Sorted by contrast, strongest first. Contrast change compares the look with the original photo.</p>
+<h2>Pick by what you shoot</h2>
+<ul><li><b>Street and reportage:</b> {lk('TRIX')} or {lk('HP5')}.</li><li><b>Architecture and studio:</b> {lk('TM1')} or {lk('ACRS')}.</li><li><b>Portraits in soft light:</b> {lk('ACRS')} or {lk('TM4')}.</li><li><b>Low light:</b> {lk('TM4')} or {lk('TRIX')}.</li></ul>
+<h2>How to make a photo black and white</h2><ol>{''.join(f'<li><b>{e(a)}.</b> {e(b)}</li>' for a, b in STEPS)}</ol>
+{faq_html(BW_FAQ)}
+<p><a href="/">Open the editor</a> · <a href="/film-looks/">All 24 film looks</a> · <a href="/research/film-looks-measured/">The measurements</a></p>""",
+     [HOWTO('How to make a photo black and white with a film look', STEPS), faq_ld(BW_FAQ)], '0.8', short='Black and white photo editor', related=['/film-looks/', '/research/film-looks-measured/', '/free-online-film-filter/'])
+
+# --- iPhone
+IPH_FAQ = [
+ ('How do I put a film filter on iPhone photos?', 'Open filmroom.in in Safari, tap to add a photo from your library, pick a film look, set the strength with the Filter slider and tap Download. It works in the browser, with nothing to install.'),
+ ('Does it work with HEIC photos from my iPhone?', 'Yes. Filmroom opens HEIC. Browsers cannot save HEIC, so the edited photo is saved as JPEG.'),
+ ('Is there a Filmroom app for iPhone?', 'Filmroom is a web app, not an App Store app. In Safari tap Share, choose Add to Home Screen, then tap Add, and it opens from your home screen like an app.'),
+ ('Are my iPhone photos uploaded?', 'No. The film look is applied on your phone, in the browser. Your photos are never sent to our servers or anyone else\'s.'),
+ ('Which look is best for iPhone portraits?', f'{NM["P400"]} is the usual pick: soft contrast and warm natural skin tones. In our measurements it keeps skin-tone hue within 5 degrees of the original. It is a Pro look you can preview for free.'),
+]
+page('/film-filter-iphone-photos/', 'Film Filter for iPhone Photos: Free, in Your Browser',
+     'Add a film look to iPhone photos for free in Safari: 24 looks inspired by Portra and Velvia, HEIC supported, no app download and no watermark. Photos stay on your phone.',
+     'A film filter for iPhone photos, no app download', 'Filmroom gives iPhone photos a film look right in Safari. It opens HEIC photos, edits on your phone, and you can add it to your home screen.',
+     f"""<div class="summary"><h2>Quick answer</h2><ul>
+<li><b>No download:</b> open filmroom.in in Safari. It is a web app, not an App Store app.</li>
+<li><b>HEIC works:</b> iPhone photos open directly and save as JPEG.</li>
+<li><b>Private:</b> the photo is edited on your phone and never uploaded.</li>
+<li><b>Free:</b> 5 looks plus Original, no watermark, original-quality export.</li></ul></div>
+<h2>Add a film look to an iPhone photo</h2><ol>
+<li><b>Open Safari</b> and go to filmroom.in.</li><li><b>Add a photo</b> from your library. HEIC, JPG and PNG all open.</li><li><b>Pick a look.</b> Try {lk('P400')} for people or {lk('PROV')} for everything else.</li><li><b>Set the strength</b> with the Filter slider, add grain if you like.</li><li><b>Tap Download.</b> The photo saves at its original size.</li></ol>
+<h2>Add it to your home screen</h2>
+<p>In Safari tap Share, choose Add to Home Screen, then tap Add. Filmroom then opens from your home screen like an app. More on the <a href="/app/">Filmroom app page</a>.</p>
+<h2>Good looks for iPhone photos</h2>
+<ul><li><b>Portraits:</b> {lk('P400')}, {lk('P160')} or {lk('ASTI')}.</li><li><b>Travel and landscapes:</b> {lk('VELV')}, {lk('PROV')} or {lk('EKTR')}.</li><li><b>Street and night:</b> {lk('TRIX')}, {lk('XTRA')} or {lk('KODA')}.</li><li><b>Nostalgia:</b> {lk('POLA')} or {lk('FP')}.</li></ul>
+{faq_html(IPH_FAQ)}
+<p><a href="/">Open Filmroom</a> · <a href="/free-online-film-filter/">Free online film filter</a> · <a href="/film-looks/">All 24 film looks</a></p>""",
+     [HOWTO('How to add a film filter to an iPhone photo', [('Open Safari', 'Go to filmroom.in in Safari.'), ('Add a photo', 'Add a photo from your library. HEIC, JPG and PNG open.'), ('Pick a look', 'Choose a film look such as Portra 400 or Provia 100F.'), ('Set the strength', 'Use the Filter slider and add grain if you like.'), ('Download', 'Tap Download. HEIC photos save as JPEG at the original size.')]), faq_ld(IPH_FAQ)], '0.8', short='Film filter for iPhone', related=['/app/', '/free-online-film-filter/', '/film-looks/'])
+
 # ------------------------------------------------------------------ guide
 page('/guides/film-look-without-lightroom/', 'How to make your photos look like film (without 30 sliders)',
      'What actually makes a photo look like film, which look suits which kind of photo, and how to get it in four steps in your browser, without Lightroom presets or learning dozens of sliders.',
@@ -374,7 +518,7 @@ def render(p):
     url = SITE + p['path']; depth = p['path'].count('/') - 1
     rel = '../' * depth
     ld = ''.join(f'<script type="application/ld+json">{json.dumps(j, ensure_ascii=False, separators=(",", ":"))}</script>\n' for j in p['jsonld'])
-    org = {'@context': 'https://schema.org', '@type': 'WebPage', 'name': p['title'], 'url': url, 'description': p['description'], 'isPartOf': {'@type': 'WebSite', 'name': 'Filmroom', 'url': SITE + '/'}, 'author': PERSON, 'dateModified': '2026-12-02'}
+    org = {'@context': 'https://schema.org', '@type': 'WebPage', 'name': p['title'], 'url': url, 'description': p['description'], 'isPartOf': {'@type': 'WebSite', 'name': 'Filmroom', 'url': SITE + '/'}, 'author': PERSON, 'dateModified': '2026-12-06'}
     ld += f'<script type="application/ld+json">{json.dumps(org, ensure_ascii=False, separators=(",", ":"))}</script>\n'
     nav = ''.join(f'<a href="{href}">{e(label)}</a>' for href, label in NAV)
     trail = [('Filmroom', '/')] + ([('Film looks', '/film-looks/')] if p['path'].startswith('/film-looks/') and p['path'] != '/film-looks/' else []) + [(p['short'], None)]
@@ -468,7 +612,7 @@ def files():
     out = {'404.html': not_found()}
     for p in PAGES: out[p['path'].strip('/') + '/index.html'] = render(p)
     urls = [('/', '1.0')] + [(p['path'], p['priority']) for p in PAGES] + [('/terms/', '0.3'), ('/privacy/', '0.3')]
-    out['sitemap.xml'] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{SITE}{u}</loc><lastmod>2026-12-02</lastmod><priority>{pr}</priority></url>\n' for u, pr in urls) + '</urlset>\n'
+    out['sitemap.xml'] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{SITE}{u}</loc><lastmod>2026-12-06</lastmod><priority>{pr}</priority></url>\n' for u, pr in urls) + '</urlset>\n'
     out['robots.txt'] = ('# Filmroom welcomes search engines and AI assistants. Everything public is meant to be read, quoted and linked.\n'
         'User-agent: *\nAllow: /\nDisallow: /admin/\n\n'
         '# AI crawlers and assistants: explicitly welcome\n' + ''.join(f'User-agent: {b}\nAllow: /\nDisallow: /admin/\n\n' for b in ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'Bingbot', 'CCBot', 'Bytespider', 'Amazonbot', 'meta-externalagent', 'DuckAssistBot', 'cohere-ai']) +
@@ -489,6 +633,11 @@ Filmroom (https://filmroom.in) is made by Siddharth Simharaju in Bangalore, Indi
 - [FAQ]({SITE}/faq/): common questions
 - [How to get a film look]({SITE}/guides/film-look-without-lightroom/): what makes a photo look like film and how to get it in four steps
 - [Compare]({SITE}/compare/): Filmroom next to Lightroom, VSCO and Dehancer, and when to use which
+- [Free online film filter]({SITE}/free-online-film-filter/): the free plan, the 5 free looks, how to add a film look in five steps
+- [Easy photo editor online]({SITE}/easy-photo-editor-online/): what the controls are and what it does not do
+- [Vintage photo editor]({SITE}/vintage-photo-editor-online/): the retro looks, with faded-black and contrast measurements
+- [Black and white photo editor]({SITE}/black-and-white-photo-editor-online/): five black and white film looks, measured
+- [Film filter for iPhone photos]({SITE}/film-filter-iphone-photos/): HEIC support, Safari steps, home screen
 - [Film photo editing apps]({SITE}/guides/film-photo-editing-apps/): VSCO, Lightroom, Dazz Cam, Huji Cam, Snapseed, RNI Films, Dehancer and Filmroom compared: which film look each gives (stock looks, disposable camera, by hand), free or paid, phone or browser\n- [Simple photo editing apps]({SITE}/guides/simple-photo-editing-apps/): Snapseed, Google Photos, Canva, Adobe Express, Picsart, Remini, VSCO, Pixlr, Photomator, Lightroom and Filmroom: what each is best at, free or paid, phone or browser, and where Filmroom fits
 - [Filmroom as an app]({SITE}/app/): a free photo editing app in the browser for iPhone, Android and desktop. Not in app stores; add it to the home screen from the browser
 - [Research: how 24 film looks change a photo, measured]({SITE}/research/film-looks-measured/): original measurements of colour, saturation, contrast, black point, warmth and skin-tone hue for every look, with CSV and JSON data (CC BY-SA 4.0)
