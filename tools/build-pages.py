@@ -611,7 +611,7 @@ def not_found():
 def files():
     out = {'404.html': not_found()}
     for p in PAGES: out[p['path'].strip('/') + '/index.html'] = render(p)
-    urls = [('/', '1.0')] + [(p['path'], p['priority']) for p in PAGES] + [('/terms/', '0.3'), ('/privacy/', '0.3')]
+    urls = [('/', '1.0')] + [(p['path'], p['priority']) for p in PAGES] + [('/film-sheet/', '0.7'), ('/terms/', '0.3'), ('/privacy/', '0.3')]   # /film-sheet/ is a hand-written tool page (script and canvas), so it is listed here but not generated
     out['sitemap.xml'] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{SITE}{u}</loc><lastmod>2026-12-06</lastmod><priority>{pr}</priority></url>\n' for u, pr in urls) + '</urlset>\n'
     out['robots.txt'] = ('# Filmroom welcomes search engines and AI assistants. Everything public is meant to be read, quoted and linked.\n'
         'User-agent: *\nAllow: /\nDisallow: /admin/\n\n'
@@ -637,6 +637,7 @@ Filmroom (https://filmroom.in) is made by Siddharth Simharaju in Bangalore, Indi
 - [Easy photo editor online]({SITE}/easy-photo-editor-online/): what the controls are and what it does not do
 - [Vintage photo editor]({SITE}/vintage-photo-editor-online/): the retro looks, with faded-black and contrast measurements
 - [Black and white photo editor]({SITE}/black-and-white-photo-editor-online/): five black and white film looks, measured
+- [Film look contact sheet]({SITE}/film-sheet/): a free tool that shows one photo on eight film looks side by side (Portra 400, Velvia 50, Kodachrome 64, Ektar 100, Provia 100F, Superia 400, Tri-X 400, Polaroid 690) and saves the sheet as one image; runs in the browser, nothing is uploaded
 - [Film filter for iPhone photos]({SITE}/film-filter-iphone-photos/): HEIC support, Safari steps, home screen
 - [Film photo editing apps]({SITE}/guides/film-photo-editing-apps/): VSCO, Lightroom, Dazz Cam, Huji Cam, Snapseed, RNI Films, Dehancer and Filmroom compared: which film look each gives (stock looks, disposable camera, by hand), free or paid, phone or browser\n- [Simple photo editing apps]({SITE}/guides/simple-photo-editing-apps/): Snapseed, Google Photos, Canva, Adobe Express, Picsart, Remini, VSCO, Pixlr, Photomator, Lightroom and Filmroom: what each is best at, free or paid, phone or browser, and where Filmroom fits
 - [Filmroom as an app]({SITE}/app/): a free photo editing app in the browser for iPhone, Android and desktop. Not in app stores; add it to the home screen from the browser

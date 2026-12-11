@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin">
+<title>Film Look Contact Sheet: Your Photo on 8 Film Stocks</title>
+<meta name="description" content="Drop in a photo and see it on Portra 400, Velvia 50, Kodachrome 64, Tri-X and more side by side. Free, runs in your browser, and nothing is uploaded.">
+<link rel="canonical" href="https://filmroom.in/film-sheet/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Filmroom"><meta property="og:title" content="Film Look Contact Sheet: Your Photo on 8 Film Stocks"><meta property="og:description" content="Drop in a photo and see it on Portra 400, Velvia 50, Kodachrome 64, Tri-X and more side by side. Free, runs in your browser, and nothing is uploaded."><meta property="og:url" content="https://filmroom.in/film-sheet/"><meta property="og:image" content="https://filmroom.in/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../legal.css">
+<style>
+.wrap{max-width:980px}
+.crumbs{color:var(--muted);font-size:14px;margin:-18px 0 14px}.crumbs a{color:var(--muted)}.crumbs a:hover{color:#fff}
+.lead{font-size:18px;color:rgba(255,255,255,.9);margin:6px 0 18px}
+.drop{display:grid;place-items:center;gap:6px;text-align:center;padding:44px 20px;margin:22px 0 8px;border:1.5px dashed rgba(255,255,255,.28);border-radius:20px;background:var(--card);cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:#aab2ff;background:rgba(88,101,242,.12)}
+.drop b{font-size:19px}.drop span{color:var(--muted);font-size:14.5px}
+.drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+body.has .drop{padding:14px 20px;margin-top:10px}body.has .drop b{font-size:15px}body.has .drop span{display:none}
+.status{min-height:24px;margin:10px 2px;color:var(--muted);font-size:14.5px}.status.bad{color:#ffb3a8}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:6px 0 16px}
+.tile{margin:0}
+.tile canvas{display:block;width:100%;aspect-ratio:var(--ar,1.5);height:auto;border-radius:10px;background:#16163a}
+.tile.wait canvas{animation:pulse 1.4s ease-in-out infinite alternate}
+.tile.fail canvas{opacity:.35}
+.tile figcaption{margin-top:7px;font-size:13px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:rgba(255,255,255,.85)}
+@keyframes pulse{from{opacity:.55}to{opacity:1}}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 4px}
+.btn{font:600 15px/1 "Google Sans",system-ui,sans-serif;border:0;border-radius:12px;padding:13px 20px;cursor:pointer;background:#fff;color:#06061c;text-decoration:none;display:inline-block}
+.btn.alt{background:rgba(255,255,255,.12);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,.drop:focus-within{outline:2px solid #aab2ff;outline-offset:3px}
+.fine{color:var(--muted);font-size:14px}
+@media (max-width:640px){.grid{grid-template-columns:repeat(2,1fr);gap:10px}.drop{padding:34px 16px}}
+@media (prefers-reduced-motion:reduce){.tile.wait canvas{animation:none}}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Filmroom film look contact sheet","url":"https://filmroom.in/film-sheet/","applicationCategory":"MultimediaApplication","operatingSystem":"Any (web browser)","description":"Shows one photo on eight film looks at once (Portra 400, Velvia 50, Kodachrome 64, Ektar 100, Provia 100F, Superia 400, Tri-X 400, Polaroid 690) and saves the result as one image. Runs in the browser; photos are not uploaded.","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"author":{"@type":"Person","name":"Siddharth Simharaju","url":"https://github.com/SiddharthSimharaju"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Film Look Contact Sheet: Your Photo on 8 Film Stocks","url":"https://filmroom.in/film-sheet/","description":"Drop in a photo and see it on Portra 400, Velvia 50, Kodachrome 64, Tri-X and more side by side. Free, runs in your browser, and nothing is uploaded.","isPartOf":{"@type":"WebSite","name":"Filmroom","url":"https://filmroom.in/"},"dateModified":"2026-12-11"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Filmroom","item":"https://filmroom.in/"},{"@type":"ListItem","position":2,"name":"Film look contact sheet"}]}</script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="brand" href="/">Filmroom</a><a class="back" href="/">Open the editor →</a></div>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Filmroom</a> › Film look contact sheet</nav>
+  <h1>See your photo on eight film stocks at once</h1>
+  <p class="meta">Updated 11 December 2026</p>
+  <p class="lead">Drop in a photo and Filmroom shows it on Portra 400, Velvia 50, Kodachrome 64 and five more looks side by side, so you can pick one without clicking through them all. Your photo stays on your device.</p>
+
+  <label class="drop" id="drop">
+    <input type="file" id="file" accept="image/*">
+    <b>Drop a photo here, or tap to choose one</b>
+    <span>JPG, PNG or WebP. You can also paste an image.</span>
+  </label>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+
+  <div class="grid" id="grid" aria-label="Your photo on each film look"></div>
+
+  <div class="tools" id="tools" hidden>
+    <button class="btn" id="save" disabled>Save the sheet</button>
+    <button class="btn alt" id="share" hidden>Share</button>
+    <button class="btn alt" id="again">Try another photo</button>
+    <a class="btn alt" href="/">Open the editor</a>
+  </div>
+  <p class="fine">The saved sheet is a preview, about 600 pixels on the long side of each photo. The <a href="/">editor</a> exports your photo at its original size.</p>
+
+  <h2>How it works</h2>
+  <p>Each film look is a colour table sampled from a real film stock, the same ones the Filmroom editor uses. Your browser applies them to your photo on its graphics chip, so the photo is never uploaded anywhere. The Original tile is your photo untouched, and the other eight have a light film grain added.</p>
+
+  <h2>The looks on the sheet</h2>
+  <ul>
+    <li><a href="/film-looks/portra-400/">Portra 400</a>: soft contrast, warm natural skin tones and gentle colour. Good for portraits and lifestyle.</li>
+    <li><a href="/film-looks/velvia-50/">Velvia 50</a>: very saturated, punchy colour with strong contrast. Good for landscapes and nature.</li>
+    <li><a href="/film-looks/kodachrome-64/">Kodachrome 64</a>: rich warm reds and yellows with deep contrast. Good for street and warm light.</li>
+    <li><a href="/film-looks/ektar-100/">Ektar 100</a>: very fine grain and rich, saturated colour. Good for landscapes, architecture and travel.</li>
+    <li><a href="/film-looks/provia-100f/">Provia 100F</a>: neutral, accurate colour with a touch more contrast. A good all-rounder.</li>
+    <li><a href="/film-looks/superia-400/">Superia 400</a>: punchy, a little cool in the shadows, with lively greens. Good for street and snapshots.</li>
+    <li><a href="/film-looks/tri-x-400/">Tri-X 400</a>: classic gritty black and white with strong contrast and visible grain.</li>
+    <li><a href="/film-looks/polaroid-690/">Polaroid 690</a>: lifted blacks, warm tones and a dreamy softness. Good for friends and nostalgia.</li>
+  </ul>
+  <p>There are <a href="/film-looks/">24 looks in all</a>. These are approximations of each film's character, not the makers' own processing, and Filmroom is not affiliated with Kodak, Fujifilm or Polaroid.</p>
+
+  <div class="foot"><a href="/film-looks/">Film looks</a><a href="/pricing/">Pricing</a><a href="/faq/">FAQ</a><a href="/guides/film-look-without-lightroom/">How to get a film look</a><a href="/compare/">Compare</a><a href="/app/">App</a><a href="/research/film-looks-measured/">Research</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><span>© Filmroom</span></div>
+</div>
+<script src="sheet.js"></script>
+</body>
+</html>

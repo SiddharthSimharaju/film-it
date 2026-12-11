@@ -14,6 +14,7 @@ Filmroom (https://filmroom.in) is made by Siddharth Simharaju in Bangalore, Indi
 - [Easy photo editor online](https://filmroom.in/easy-photo-editor-online/): what the controls are and what it does not do
 - [Vintage photo editor](https://filmroom.in/vintage-photo-editor-online/): the retro looks, with faded-black and contrast measurements
 - [Black and white photo editor](https://filmroom.in/black-and-white-photo-editor-online/): five black and white film looks, measured
+- [Film look contact sheet](https://filmroom.in/film-sheet/): a free tool that shows one photo on eight film looks side by side (Portra 400, Velvia 50, Kodachrome 64, Ektar 100, Provia 100F, Superia 400, Tri-X 400, Polaroid 690) and saves the sheet as one image; runs in the browser, nothing is uploaded
 - [Film filter for iPhone photos](https://filmroom.in/film-filter-iphone-photos/): HEIC support, Safari steps, home screen
 - [Film photo editing apps](https://filmroom.in/guides/film-photo-editing-apps/): VSCO, Lightroom, Dazz Cam, Huji Cam, Snapseed, RNI Films, Dehancer and Filmroom compared: which film look each gives (stock looks, disposable camera, by hand), free or paid, phone or browser
 - [Simple photo editing apps](https://filmroom.in/guides/simple-photo-editing-apps/): Snapseed, Google Photos, Canva, Adobe Express, Picsart, Remini, VSCO, Pixlr, Photomator, Lightroom and Filmroom: what each is best at, free or paid, phone or browser, and where Filmroom fits
